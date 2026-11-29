@@ -115,7 +115,7 @@ code{font:15px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:v
 .ok{color:#127a4a;font-weight:700}.bad{color:#a1122a;font-weight:700}
 #wrapped.empty .stage,#wrapped.empty .ctrls,#wrapped.writer .export,#wrapped.writer .poster-only,#wrapped.writer .pro .pro-tools{display:none}.writer-only{display:none}#wrapped.writer .writer-only{display:block}
 .wlist{margin-top:22px}.wlist label{display:flex;gap:10px;align-items:flex-start;margin:6px 0;font-size:15px;line-height:1.4}.wlist input{margin-top:4px}.wlist small{color:var(--soft)}
-.export{margin-top:22px}.export h3{margin:0 0 6px}.export p{margin:0 0 12px}.pro-tools{display:none;gap:10px;flex-wrap:wrap;margin-top:12px}.pro .pro-tools{display:flex}.pro .buy{display:none}.nudge{margin:10px 0 0;font-size:14px}.pro .nudge{display:none}
+.export{margin-top:22px}.export h3{margin:0 0 6px}.export p{margin:0 0 12px}.pro-tools{display:none;gap:10px;flex-wrap:wrap;margin-top:12px}.pro .pro-tools{display:flex}.pro .buy{display:none}.nudge{margin:10px 0 0;font-size:14px}
 .alt-text{font-size:15px;color:var(--soft)}
 .alt-text summary{cursor:pointer;font-weight:600;color:var(--ink);min-height:44px;display:flex;align-items:center}
 
@@ -185,7 +185,7 @@ footer a{color:#fff}
         <button class="btn plain" id="saveOne" type="button">Save image</button>
         <button class="btn plain" id="saveAll" type="button">Save all cards</button>
       </div>
-      <p class="nudge" id="nudge" hidden>Saved. Want your cards without the web address<span class="poster-only">, plus a print-ready poster of your year</span>? <a href="#pack" id="nudgeGo">Supporter Pack, $3.99</a></p>
+      <p class="nudge" id="nudge" hidden>Want your cards without the web address<span class="poster-only">, plus a print-ready poster of your year</span>? <a href="#pack" id="nudgeGo">Supporter Pack, $3.99</a></p>
       <div class="thumbs" id="thumbs" aria-label="All cards"></div>
       <details class="alt-text"><summary>Read your Wrapped as text</summary><div id="altText"></div></details>
       <details class="wlist writer-only" id="wlist"><summary>Choose which works are on your cards</summary><p><small>Untick a work to leave it out of every number and card, for example an anonymous gift or an exchange fic that isn't revealed yet.</small></p><div id="wlistBox"></div></details>
@@ -463,7 +463,8 @@ function altText() {
 // saving & sharing
 const fname = id => `ao3-wrapped-${DATA.kind === "writer" ? "writers-edition-" : ""}${DATA.year}-${String(IDS.indexOf(id) + 1).padStart(2, "0")}-${id}.png`;
 const toBlob = c => new Promise(r => c.toBlob(r, "image/png"));
-function download(blob, name) { const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); if (window.Found && Found.event) { Found.event("saved"); Found.ask(); } nudge(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500); }
+// card = false for the History exports (CSV, offline page): they are not "saved a card" and get no Supporter Pack note.
+function download(blob, name, card = true) { const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); if (window.Found && Found.event) { if (card) Found.event("saved"); Found.ask(); } if (card) nudge(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500); }
 $("saveOne").onclick = async () => download(await toBlob(FWCards.draw(document.createElement("canvas"), IDS[cur], STATS, opts())), fname(IDS[cur]));
 $("saveAll").onclick = async () => {
   const files = [];
@@ -581,7 +582,7 @@ function nudge() { if (!pro) $("nudge").hidden = false; }
 $("nudgeGo").addEventListener("click", () => { if (window.Found && Found.step) Found.step("nudge"); });
 // Count, once per visit, that the Supporter Pack actually came into view (so a zero in "buy" can be read).
 if ("IntersectionObserver" in window) {
-  const seen = new IntersectionObserver((es) => { for (const e of es) if (e.isIntersecting && STATS && !pro) { if (window.Found && Found.step) Found.step("wall", "pack"); seen.disconnect(); } }, { threshold: 0.5 });
+  const seen = new IntersectionObserver((es) => { for (const e of es) if (e.isIntersecting && e.intersectionRatio >= 0.5 && STATS && !pro) { if (window.Found && Found.step) Found.step("wall", "pack"); seen.disconnect(); } }, { threshold: 0.5 });
   seen.observe($("pack"));
 }
 if (BUY_URL) $("buy").href = BUY_URL; else $("buy").removeAttribute("href");
@@ -611,12 +612,12 @@ window.addEventListener("storage", e => { if (e.key === LKEY && e.newValue) { se
 
 $("posterPng").onclick = async () => { await fontsLoad(); download(await toBlob(FWCards.poster(document.createElement("canvas"), STATS, { user: DATA.user, theme: $("theme").value })), `ao3-wrapped-${DATA.year}-poster.png`); };
 $("posterPdf").onclick = async () => { await fontsLoad(); download(await FWCards.pdfFromCanvas(FWCards.poster(document.createElement("canvas"), STATS, { user: DATA.user, theme: $("theme").value })), `ao3-wrapped-${DATA.year}-poster.pdf`); };
-$("csv").onclick = () => download(new Blob([FW.toCSV(DATA.items)], { type: "text/csv;charset=utf-8" }), `ao3-history-${DATA.user || "me"}.csv`);
+$("csv").onclick = () => download(new Blob([FW.toCSV(DATA.items)], { type: "text/csv;charset=utf-8" }), `ao3-history-${DATA.user || "me"}.csv`, false);
 $("offline").onclick = () => {
   const rows = DATA.items.map(i => i.del ? `<tr><td>${esc(i.lv)}</td><td colspan="6"><i>Deleted work</i></td></tr>` :
     `<tr><td>${esc(i.lv)}</td><td>${i.id ? `<a href="https://archiveofourown.org/works/${i.id}">${esc(i.t)}</a>` : esc(i.t)}</td><td>${esc(i.a.join(", "))}</td><td>${esc((i.f || []).join(", "))}</td><td>${esc((i.r || []).join(", "))}</td><td>${fmt(i.w)}</td><td>${i.v}${i.mfl ? " · later" : ""}</td></tr>`).join("");
   const html = `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>AO3 History${DATA.user ? " of " + esc(DATA.user) : ""}</title><style>body{font:15px/1.5 system-ui,sans-serif;margin:20px;color:#1d1b36}input{font:inherit;padding:8px;width:min(500px,100%);margin:10px 0;border:2px solid #1d1b36;border-radius:8px}table{border-collapse:collapse;width:100%}td,th{border-bottom:1px solid #ddd;padding:6px 8px;text-align:left;vertical-align:top}th{background:#e9e4ff;position:sticky;top:0}a{color:#4b2fd6}</style></head><body><h1>AO3 History${DATA.user ? " of " + esc(DATA.user) : ""}</h1><p>${fmt(DATA.items.length)} entries, saved ${esc(DATA.at.slice(0, 10))} with FicWrapped. Search filters every column.</p><input id="q" type="search" placeholder="Search titles, authors, fandoms, ships" aria-label="Search"><table><thead><tr><th>Last visited</th><th>Title</th><th>Author</th><th>Fandoms</th><th>Relationships</th><th>Words</th><th>Visits</th></tr></thead><tbody id="b">${rows}</tbody></table><script>document.getElementById("q").oninput=function(){var q=this.value.toLowerCase();document.querySelectorAll("#b tr").forEach(function(r){r.style.display=r.textContent.toLowerCase().indexOf(q)>-1?"":"none"})}<\/script></body></html>`;
-  download(new Blob([html], { type: "text/html" }), `ao3-history-${DATA.user || "me"}.html`);
+  download(new Blob([html], { type: "text/html" }), `ao3-history-${DATA.user || "me"}.html`, false);
 };
 </script>
 </body>
