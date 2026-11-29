@@ -389,6 +389,7 @@ async function renderWriter() {
     $("wlist").open = true; $("wrapped").classList.add("on"); return;
   }
   if (window.Found && Found.event) Found.event("made");
+  if (window.Found && Found.step) Found.step("writer"); // counts Writer's Edition use separately; "made" stays comparable with the reader funnel
   IDS = FWCards.plan(STATS); cur = 0;
   await fontsLoad();
   const who = DATA.user ? `${DATA.user}'s` : "Your";
