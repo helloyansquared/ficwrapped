@@ -439,6 +439,10 @@ function setData(payload, from) {
   render();
 }
 
+// The example data ("Try it with example data", "Writer's Edition example") is counted apart from real Wraps,
+// so made / saved / shared / wall describe people who used their own History.
+const isSample = () => !!DATA && /^example_(reader|writer)$/.test(DATA.user || "");
+function counted(t) { if (!window.Found) return; if (isSample()) { if (t === "made" && Found.step) Found.step("sample", DATA.kind === "writer" ? "writer" : "reader"); return; } if (Found.event) Found.event(t); }
 async function render() {
   const writer = DATA.kind === "writer";
   $("wrapped").classList.toggle("writer", writer);
@@ -449,7 +453,7 @@ async function render() {
     status(`No fics found for ${DATA.year}. ${years.length ? "Your data covers " + years.join(", ") + ". Pick one of those years: in the FicWrapped box on AO3, or in the Year menu below if you pasted your History." : ""}`, true);
     return;
   }
-  if (window.Found && Found.event) Found.event("made");
+  counted("made");
   IDS = FWCards.plan(STATS); cur = 0;
   Object.keys(thumbsCache).forEach(k => delete thumbsCache[k]);
   await fontsLoad();
@@ -472,8 +476,8 @@ async function renderWriter() {
     if (!renderWriter.scrolled) { renderWriter.scrolled = true; $("wrapped").scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); } // e.g. opened from AO3 with every work anonymous: this message is below the fold too
     return;
   }
-  if (window.Found && Found.event) Found.event("made");
-  if (window.Found && Found.step) Found.step("writer"); // counts Writer's Edition use separately; "made" stays comparable with the reader funnel
+  counted("made");
+  if (window.Found && Found.step && !isSample()) Found.step("writer"); // counts Writer's Edition use separately; "made" stays comparable with the reader funnel
   IDS = FWCards.plan(STATS); cur = 0;
   await fontsLoad();
   const who = DATA.user ? `${DATA.user}'s` : "Your";
@@ -540,12 +544,12 @@ function altText() {
 const fname = id => `ao3-wrapped-${DATA.kind === "writer" ? "writers-edition-" : ""}${DATA.year}-${String(IDS.indexOf(id) + 1).padStart(2, "0")}-${id}.png`;
 const toBlob = c => new Promise(r => c.toBlob(r, "image/png"));
 // card = false for the History exports (CSV, offline page): they are not "saved a card" and get no Supporter Pack note.
-function download(blob, name, card = true) { const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); if (window.Found && Found.event) { if (card) Found.event("saved"); Found.ask(); } if (card) nudge(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500); }
+function download(blob, name, card = true) { const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); if (window.Found && Found.event) { if (card) counted("saved"); Found.ask(); } if (card) nudge(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500); }
 $("saveOne").onclick = async () => download(await toBlob(FWCards.draw(document.createElement("canvas"), IDS[cur], STATS, opts())), fname(IDS[cur]));
 $("saveAll").onclick = async () => {
   const files = [];
   for (const id of IDS) files.push(new File([await toBlob(FWCards.draw(document.createElement("canvas"), id, STATS, opts()))], fname(id), { type: "image/png" }));
-  if (navigator.canShare && navigator.canShare({ files }) && matchMedia("(pointer:coarse)").matches) { try { await navigator.share({ files, title: "My AO3 Wrapped" }); if (window.Found && Found.event) { Found.event("shared"); Found.ask(); } nudge(); return; } catch (e) { if (e.name === "AbortError") return; } }
+  if (navigator.canShare && navigator.canShare({ files }) && matchMedia("(pointer:coarse)").matches) { try { await navigator.share({ files, title: "My AO3 Wrapped" }); if (window.Found && Found.event) { counted("shared"); Found.ask(); } nudge(); return; } catch (e) { if (e.name === "AbortError") return; } }
   for (const f of files) { download(f, f.name); await new Promise(r => setTimeout(r, 350)); }
 };
 // One caption for the share sheet and for "Copy caption": a line with our address, then suggested tags.
@@ -554,14 +558,14 @@ const capNote = (t, ok) => { $("capMsg").textContent = t; $("capMsg").classList.
 $("share").onclick = async () => {
   const file =new File([await toBlob(FWCards.draw(document.createElement("canvas"), IDS[cur], STATS, opts()))], fname(IDS[cur]), { type: "image/png" });
   const text = caption();
-  if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], text }); if (window.Found && Found.event) { Found.event("shared"); Found.ask(); } nudge(); return; } catch (e) { if (e.name === "AbortError") return; } }
+  if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], text }); if (window.Found && Found.event) { counted("shared"); Found.ask(); } nudge(); return; } catch (e) { if (e.name === "AbortError") return; } }
   download(file, file.name);
   try { await navigator.clipboard.writeText(text); capNote("Image saved, and a caption is on your clipboard. Paste it when you post.", true); } catch (e) {}
 };
 // The same caption on its own, for posts made by hand (Tumblr, Instagram, X): it's what brings the next reader here.
 $("copyCap").onclick = async () => {
   const text = caption(), b = $("copyCap");
-  if (window.Found && Found.event) Found.event("shared"); // counted with real shares, once per tab either way
+  counted("shared"); // counted with real shares, once per tab either way
   try {
     await navigator.clipboard.writeText(text);
     capNote("Caption copied. Paste it when you post your card.", true);
@@ -686,7 +690,7 @@ function nudge() { if (!pro) $("nudge").hidden = false; }
 $("nudgeGo").addEventListener("click", () => { if (window.Found && Found.step) Found.step("nudge"); });
 // Count, once per tab, that the poster preview actually came into view (so a zero in "buy" can be read).
 if ("IntersectionObserver" in window) {
-  const seen = new IntersectionObserver((es) => { for (const e of es) if (e.isIntersecting && e.intersectionRatio >= 0.5 && STATS && !pro) { if (window.Found && Found.step) Found.step("wall", "poster"); seen.disconnect(); } }, { threshold: 0.5 });
+  const seen = new IntersectionObserver((es) => { for (const e of es) if (e.isIntersecting && e.intersectionRatio >= 0.5 && STATS && !pro) { if (window.Found && Found.step) Found.step("wall", isSample() ? "sample" : "poster"); seen.disconnect(); } }, { threshold: 0.5 });
   seen.observe($("pvZoom"));
 }
 if (BUY_URL) $("buy").href = BUY_URL; else $("buy").removeAttribute("href");
