@@ -2,7 +2,7 @@
 # Facts about AO3 checked against the otwarchive source (readings controller, Pagy limit = ITEMS_PER_PAGE 25,
 # "Turn on History" preference text) on 25 November 2026.
 PUBLISHED = "2026-11-25"
-LAST_UPDATED = "2026-11-25"   # home page; each guide has its own "updated"
+LAST_UPDATED = "2026-11-27"   # home page; each guide has its own "updated"
 CHECKED = "25 November 2026"
 EMAIL = "hello@yansquared.com"
 GITHUB = "https://github.com/helloyansquared/ficwrapped"
@@ -51,7 +51,7 @@ TOOLS = [
     ("Colab notebook (nyxbda)", "https://any-other-fandom-blog.tumblr.com/post/738316878158692352/for-those-who-are-not-as-familiar-with-python-and", "AO3 username and password by default; the author also describes an extension route", "Google Colab, or your own computer", "Not stated", "Not stated", "Author's Tumblr post"),
     ("AO3 Wrapped 2025 Colab (lynx-laurel)", "https://www.reddit.com/r/AO3/comments/1pd48sl/ao3_wrapped_2025/", "You paste cookie values copied from your logged-in AO3 page, so it reads History as you", "Google Colab", "Not stated", "Not stated", "Author's Reddit post (December 2025)"),
     ("AO3-Wrapped notebook (anulomufa)", "https://github.com/anulomufa/AO3-Wrapped", "You run a Login cell to sign in to AO3; the method isn't described", "Google Colab or Jupyter", "Not stated", "Free (public code)", "GitHub README"),
-    ("AO3 Wrapped (ao3wrapped.vercel.app)", "https://ao3wrapped.vercel.app/", "Chrome extension; the site says no AO3 username or password is needed", "Your browser, according to the site", "Not stated", "Not stated", "Its own home page (no install link found)"),
+    ("AO3 Wrapped (ao3wrapped.vercel.app)", "https://ao3wrapped.vercel.app/", "Chrome extension; the site and its Chrome Web Store listing say no AO3 username or password is needed", "Your browser, according to the site", "No: the site says desktop Chrome only", "Not stated", "Its own home page and its Chrome Web Store listing (version 0.1.1, updated 13 April 2026), checked 29 November 2026"),
     ("AO3-wrapped Firefox add-on (Ariadne)", "https://addons.mozilla.org/en-US/firefox/addon/ao3-wrapped/", "Firefox extension with access to archiveofourown.org; marked beta", "Your browser", "Listed for Firefox for Android", "Not stated", "Mozilla add-ons listing"),
     ("AO3+ Firefox add-on (Gita)", "https://addons.mozilla.org/en-US/firefox/addon/ao3-plus/", "Firefox extension; includes a yearly stats page called AO3 Wrapped", "Your browser", "Listed for Firefox for Android", "Not stated", "Mozilla add-ons listing"),
     ("FicWrapped (this site)", "https://ficwrapped.yansquared.com/", "Bookmark on your logged-in AO3 tab, or paste History pages; never asks for a password", "Your own browser", "Yes: Safari or Chrome bookmark, or paste", "Free; optional $3.99 Supporter Pack", "This site"),
@@ -187,7 +187,7 @@ PAGES = [
     },
     {
         "slug": "ao3-wrapped-without-password",
-        "updated": "2026-11-27",
+        "updated": "2026-11-29",
         "crumb": "AO3 Wrapped without a password",
         "title": "AO3 Wrapped Without Password: Tools Compared | FicWrapped",
         "h1": "Can I get AO3 Wrapped without giving my password?",
@@ -267,7 +267,7 @@ PAGES = [
     },
     {
         "slug": "ao3-history-export",
-        "updated": "2026-11-25",
+        "updated": "2026-11-27",
         "crumb": "Export your AO3 History",
         "title": "How to Export Your AO3 History to CSV (2026) | FicWrapped",
         "h1": "Can I export my AO3 History?",

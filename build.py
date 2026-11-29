@@ -17,7 +17,7 @@ pub = root / 'public'
 esc = lambda s: H.escape(s, quote=True)
 tx = lambda s: H.escape(s, quote=False)
 U = lambda slug='': site + (slug + '/' if slug else '')
-upd_human = datetime.date.fromisoformat(C.LAST_UPDATED).strftime('%-d %B %Y')
+_d = datetime.date.fromisoformat(C.LAST_UPDATED); upd_human = f"{_d.day} {_d:%B %Y}"  # no %-d: it fails on Windows
 version = hashlib.sha1(b''.join((pub / f).read_bytes() for f in ['core.js', 'cards.js', 'found.js']) + (root / 'src/c.js').read_bytes()).hexdigest()[:8]
 
 FONT_FACES = ''.join(f'@font-face{{font-family:"{fam}";src:url(/fonts/{f}.woff2) format("woff2");font-weight:{w};font-style:{st};font-display:swap}}\n'
@@ -31,7 +31,7 @@ AUTHOR = {"@type": "Person", "@id": U() + "#author", "name": "yesyanyan", "url":
           "sameAs": ["https://www.tumblr.com/yesyanyan", "https://x.com/yesyanyan", "https://github.com/helloyansquared"]}
 EX = lambda n, w=540: f"{U()}img/examples/{n}-{w}.webp"
 EXAMPLES = ["ficwrapped-example-1-cover", "ficwrapped-example-2-fandoms", "ficwrapped-example-3-tags", "ficwrapped-example-4-reader-type", "ficwrapped-example-5-summary"]
-human = lambda iso: datetime.date.fromisoformat(iso).strftime('%-d %B %Y')
+human = lambda iso: (lambda d: f"{d.day} {d:%B %Y}")(datetime.date.fromisoformat(iso))
 
 def faq_html(keys):
     return '\n'.join(f'  <details{" open" if i == 0 else ""}><summary>{tx(C.QA[k][0])}</summary><p>{tx(C.QA[k][1])}</p></details>' for i, k in enumerate(keys))
