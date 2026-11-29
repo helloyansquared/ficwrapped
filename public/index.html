@@ -131,7 +131,7 @@ code{font:15px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:v
 .ok{color:#127a4a;font-weight:700}.bad{color:#a1122a;font-weight:700}
 #wrapped.empty .stage,#wrapped.empty .ctrls,#wrapped.writer .export,#wrapped.writer .poster-only,#wrapped.writer .pro .pro-tools{display:none}.writer-only{display:none}#wrapped.writer .writer-only{display:block}
 .wlist{margin-top:22px}.wlist label{display:flex;gap:10px;align-items:flex-start;margin:6px 0;font-size:15px;line-height:1.4}.wlist input{margin-top:4px}.wlist small{color:var(--soft)}
-.export{margin-top:22px}.export h3{margin:0 0 6px}.export p{margin:0 0 12px}.pro-tools{display:none;gap:10px;flex-wrap:wrap;margin-top:12px}.pro .pro-tools{display:flex}.pro .buy{display:none}
+.export{margin-top:22px}.export h3{margin:0 0 6px}.export p{margin:0 0 12px}.pro-tools{display:none;gap:10px;flex-wrap:wrap;margin-top:12px}.pro .pro-tools{display:flex}.pro .buy{display:none}.nudge{margin:10px 0 0;font-size:14px}.pro .nudge{display:none}
 .alt-text{font-size:15px;color:var(--soft)}
 .alt-text summary{cursor:pointer;font-weight:600;color:var(--ink);min-height:44px;display:flex;align-items:center}
 
@@ -201,6 +201,7 @@ footer a{color:#fff}
         <button class="btn plain" id="saveOne" type="button">Save image</button>
         <button class="btn plain" id="saveAll" type="button">Save all cards</button>
       </div>
+      <p class="nudge" id="nudge" hidden>Saved. Want your cards without the web address<span class="poster-only">, plus a print-ready poster of your year</span>? <a href="#pack" id="nudgeGo">Supporter Pack, $3.99</a></p>
       <div class="thumbs" id="thumbs" aria-label="All cards"></div>
       <details class="alt-text"><summary>Read your Wrapped as text</summary><div id="altText"></div></details>
       <details class="wlist writer-only" id="wlist"><summary>Choose which works are on your cards</summary><p><small>Untick a work to leave it out of every number and card, for example an anonymous gift or an exchange fic that isn't revealed yet.</small></p><div id="wlistBox"></div></details>
@@ -495,18 +496,18 @@ function altText() {
 // saving & sharing
 const fname = id => `ao3-wrapped-${DATA.kind === "writer" ? "writers-edition-" : ""}${DATA.year}-${String(IDS.indexOf(id) + 1).padStart(2, "0")}-${id}.png`;
 const toBlob = c => new Promise(r => c.toBlob(r, "image/png"));
-function download(blob, name) { const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); if (window.Found && Found.event) { Found.event("saved"); Found.ask(); } setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500); }
+function download(blob, name) { const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); if (window.Found && Found.event) { Found.event("saved"); Found.ask(); } nudge(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500); }
 $("saveOne").onclick = async () => download(await toBlob(FWCards.draw(document.createElement("canvas"), IDS[cur], STATS, opts())), fname(IDS[cur]));
 $("saveAll").onclick = async () => {
   const files = [];
   for (const id of IDS) files.push(new File([await toBlob(FWCards.draw(document.createElement("canvas"), id, STATS, opts()))], fname(id), { type: "image/png" }));
-  if (navigator.canShare && navigator.canShare({ files }) && matchMedia("(pointer:coarse)").matches) { try { await navigator.share({ files, title: "My AO3 Wrapped" }); if (window.Found && Found.event) { Found.event("shared"); Found.ask(); } return; } catch (e) { if (e.name === "AbortError") return; } }
+  if (navigator.canShare && navigator.canShare({ files }) && matchMedia("(pointer:coarse)").matches) { try { await navigator.share({ files, title: "My AO3 Wrapped" }); if (window.Found && Found.event) { Found.event("shared"); Found.ask(); } nudge(); return; } catch (e) { if (e.name === "AbortError") return; } }
   for (const f of files) { download(f, f.name); await new Promise(r => setTimeout(r, 350)); }
 };
 $("share").onclick = async () => {
   const file = new File([await toBlob(FWCards.draw(document.createElement("canvas"), IDS[cur], STATS, opts()))], fname(IDS[cur]), { type: "image/png" });
   const text = `My ${DATA.year === "all" ? "" : DATA.year + " "}AO3 Wrapped${DATA.kind === "writer" ? " (Writer's Edition)" : ""}, made with FicWrapped: ${SITE}`;
-  if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], text }); if (window.Found && Found.event) { Found.event("shared"); Found.ask(); } return; } catch (e) { if (e.name === "AbortError") return; } }
+  if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], text }); if (window.Found && Found.event) { Found.event("shared"); Found.ask(); } nudge(); return; } catch (e) { if (e.name === "AbortError") return; } }
   download(file, file.name);
   try { await navigator.clipboard.writeText(text); $("wLede").textContent = "Image saved. A caption with the link is on your clipboard."; } catch (e) {}
 };
@@ -607,7 +608,15 @@ if (location.hash === "#from-ao3") {
 }
 
 // ── Supporter Pack ──
-function setPro(on) { pro = on; $("pack").classList.toggle("pro", on); if (STATS) buildThumbs(); }
+function setPro(on) { pro = on; $("pack").classList.toggle("pro", on); if (on) $("nudge").hidden = true; if (STATS) buildThumbs(); }
+// After a card is saved or shared, point once at the Supporter Pack, right where the reader is.
+function nudge() { if (!pro) $("nudge").hidden = false; }
+$("nudgeGo").addEventListener("click", () => { if (window.Found && Found.step) Found.step("nudge"); });
+// Count, once per visit, that the Supporter Pack actually came into view (so a zero in "buy" can be read).
+if ("IntersectionObserver" in window) {
+  const seen = new IntersectionObserver((es) => { for (const e of es) if (e.isIntersecting && STATS && !pro) { if (window.Found && Found.step) Found.step("wall", "pack"); seen.disconnect(); } }, { threshold: 0.5 });
+  seen.observe($("pack"));
+}
 if (BUY_URL) $("buy").href = BUY_URL; else $("buy").removeAttribute("href");
 $("buy").addEventListener("click", () => { if (window.Found && Found.step) Found.step("buy"); });
 async function activate(key, where) {
