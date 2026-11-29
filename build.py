@@ -1,17 +1,36 @@
 #!/usr/bin/env python3
 """Build the public site.
-Usage: python3 build.py https://ficwrapped.yansquared.com/ [pdt_PRODUCTID]
+Usage: python3 build.py https://ficwrapped.yansquared.com/ pdt_PRODUCTID
+       python3 build.py http://localhost:8000/ --no-product   (local preview only)
 - public/index.html from src/index.html (+ FAQ, facts table, JSON-LD from src/content.py)
 - public/c.js (the bookmark's collector) from src/c.js
 - one page per guide in src/content.py, plus /privacy/
 - robots.txt, sitemap.xml, llms.txt, 404.html
-Puts the Dodo product id into the page and functions/api/license.js when given."""
+Puts the Dodo product id into the page and functions/api/license.js. Without a product id the
+Supporter Pack button can't work, so the build stops unless --no-product is given (button disabled;
+never deploy that build). Stops if any __PLACEHOLDER__ is left in public/*.html or public/*.js."""
 import sys, re, json, pathlib, hashlib, html as H, datetime
 sys.path.insert(0, str(pathlib.Path(__file__).parent / 'src'))
 import content as C
 
-site = sys.argv[1].rstrip('/') + '/'
-product = sys.argv[2] if len(sys.argv) > 2 else None
+USAGE = """usage: python3 build.py https://ficwrapped.yansquared.com/ pdt_PRODUCTID
+       python3 build.py http://localhost:8000/ --no-product   # local preview: Supporter Pack button disabled, don't deploy"""
+def usage(msg):
+    sys.exit(f'build.py: {msg}\n{USAGE}')
+args = [a for a in sys.argv[1:] if a != '--no-product']
+no_product = len(args) < len(sys.argv) - 1
+if not args or not re.match(r'https?://', args[0]):
+    usage('first argument must be the site URL (https://...)')
+if len(args) > 2:
+    usage('too many arguments')
+site = args[0].rstrip('/') + '/'
+product = args[1] if len(args) > 1 else None
+if product and no_product:
+    usage('give either a product id or --no-product, not both')
+if not product and not no_product:
+    usage('missing the Dodo product id (pdt_...); without it the Supporter Pack button is broken')
+if product and not re.fullmatch(r'pdt_[A-Za-z0-9]+', product):
+    usage(f'the product id must look like pdt_XXXX, got {product!r}')
 root = pathlib.Path(__file__).parent
 pub = root / 'public'
 esc = lambda s: H.escape(s, quote=True)
@@ -75,22 +94,22 @@ for k, v in {'<!--SEO-HEAD-->': head, '<!--LDJSON-->': home_ld, '<!--HOME-FAQ-->
 def finish(text):
     text = text.replace('{GITHUB}', C.GITHUB).replace('{EMAIL}', C.EMAIL).replace('__SITE__', site).replace('__VERSION__', version)
     text = text.replace('__MSVALIDATE__', MSVALIDATE)
-    if product:
-        text = text.replace('__PRODUCT_ID__', product)
+    text = text.replace('__PRODUCT_ID__', product or '')  # --no-product: empty id, so BUY_URL is "" and the button is disabled
     return text
 MSVALIDATE = (root / 'src/msvalidate.txt').read_text().strip() if (root / 'src/msvalidate.txt').exists() else ''
 if not MSVALIDATE:
     s = s.replace('\n<meta name="msvalidate.01" content="__MSVALIDATE__">', '')
 if product:
-    assert re.fullmatch(r'pdt_[A-Za-z0-9]+', product)
     fn = root / 'functions/api/license.js'
     fn.write_text(re.sub(r'const PRODUCT_ID = "[^"]*";', f'const PRODUCT_ID = "{product}";', fn.read_text()))
+    if f'const PRODUCT_ID = "{product}";' not in fn.read_text():
+        sys.exit('build.py: could not put the product id into functions/api/license.js (const PRODUCT_ID line not found)')
 (pub / 'index.html').write_text(finish(s))
 (pub / 'c.js').write_text(finish((root / 'src/c.js').read_text()))
 
 # ── userscript (Greasy Fork): core.js + collector inlined, nothing loaded from elsewhere ──
 # Must only ever go up (userscript managers ignore lower versions). Bump USERSCRIPT_REV for a second release on the same day.
-USERSCRIPT_REV = 0
+USERSCRIPT_REV = 1
 USERSCRIPT_VERSION = '1.1.' + C.LAST_UPDATED.replace('-', '') + str(USERSCRIPT_REV)
 collector = finish((root / 'src/c.js').read_text())
 collector = (collector.replace('tap the FicWrapped bookmark again', 'click “Make my AO3 Wrapped” again')
@@ -299,4 +318,8 @@ methods_txt = '\n'.join(f'- {m}: password or cookie needed: {pw}; runs: {w}; pho
 ## Pages
 - [Tool: make your AO3 Wrapped]({U()})
 """ + ''.join(f"- [{p['h1']}]({U(p['slug'])}) (updated {p['updated']}): {p['description']}\n" for p in C.PAGES) + f"- [Privacy and refunds]({U('privacy')})\n\nSource code: {C.GITHUB}\nRelated: [FicToEpub, AO3 HTML to EPUB converter](https://fictoepub.yansquared.com/) · [BotToBook, Character.AI chats to PDF and EPUB](https://bottobook.yansquared.com/)\nContact: {C.EMAIL}\n")
-print('built for', site, 'product', product or '(none yet)', 'version', version, '·', len(urls), 'urls')
+left = [f'{f.relative_to(root).as_posix()}: {", ".join(sorted(set(ph)))}' for f in sorted(pub.rglob('*')) if f.suffix in ('.html', '.js')
+        for ph in [re.findall(r'__(?:PRODUCT_ID|SITE|VERSION|MSVALIDATE)__', f.read_text())] if ph]
+if left:
+    sys.exit('build.py: placeholders left in public/:\n  ' + '\n  '.join(left))
+print('built for', site, 'product', product or '(none: --no-product, Supporter Pack button disabled; do not deploy)', 'version', version, '·', len(urls), 'urls')

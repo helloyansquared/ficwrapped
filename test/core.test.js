@@ -39,6 +39,17 @@ assert.ok(st.type && st.type.name, "personality");
 assert.strictEqual(FW.computeStats(r.items, "all").works, 4);
 assert.strictEqual(FW.computeStats(r.items, 2025).works, 1);
 
+// fandom tags that shorten to the same label on the cards are one entry, and a work tagged with both counts once
+const fw = (id, f) => ({ id, t: "Work " + id, a: ["someone"], f, w: 1000, v: 1, done: 1, lv: "2026-05-01" });
+const dup = FW.computeStats([
+  fw(1, ["Good Omens (TV)"]), fw(2, ["Good Omens (TV)"]),
+  fw(3, ["Good Omens - Neil Gaiman & Terry Pratchett"]),
+  fw(4, ["Good Omens - Neil Gaiman & Terry Pratchett", "Good Omens (TV)"]),
+  fw(5, ["Hades (Video Game)"])], 2026);
+assert.deepStrictEqual(dup.fandoms.map(f => [f.short, f.n]), [["Good Omens", 4], ["Hades", 1]]);
+assert.strictEqual(dup.fandoms[0].name, "Good Omens (TV)"); // the full tag used most
+assert.strictEqual(dup.type.id, "loyal"); // 4 of 5 works, not 3 of 5
+
 // text paste (copy of a History page as plain text)
 const txt = `History
 1 2 3 Next →
@@ -142,6 +153,13 @@ assert.ok(ws.type && ws.type.name && ws.type.line);
 const wh = FW.computeWriterStats({ stats: sp, works: wl.items, year: 2026 }, [203]);
 assert.deepStrictEqual([wh.works, wh.words, wh.hidden], [2, 55100, 1]);
 assert.ok(!wh.fandoms.some(f => f.name === "Good Omens (TV)"));
+// same merge for the writer's fandoms: two works, one of them tagged with both forms of the fandom
+const wdup = FW.computeWriterStats({ year: 2026, works: [], stats: { works: [
+  { id: 301, t: "One", fs: "Good Omens (TV)", fg: [], w: 100, h: 10, k: 1 },
+  { id: 302, t: "Two", fs: "Good Omens - Neil Gaiman & Terry Pratchett, Good Omens (TV)", fg: [], w: 100, h: 10, k: 1 }] } });
+assert.deepStrictEqual(wdup.fandoms.map(f => [f.short, f.n]), [["Good Omens", 2]]);
+assert.strictEqual(wdup.fandoms[0].name, "Good Omens (TV)");
+assert.strictEqual(wdup.type.id, "loyal"); // one fandom, not two
 assert.ok(FW.validWriter({ kind: "writer", stats: sp, works: wl.items }));
 assert.ok(!FW.validWriter({ kind: "writer", stats: { works: [{ t: 1 }] } }));
 assert.ok(!FW.validWriter({ v: 1, items: [] }));

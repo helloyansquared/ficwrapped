@@ -66,11 +66,14 @@ The Wrapped is free. An optional $3.99 Supporter Pack (Dodo Payments; the licens
 ## Development
 
 ```
-python3 build.py https://ficwrapped.yansquared.com/ pdt_PRODUCTID   # writes public/
+python3 build.py https://ficwrapped.yansquared.com/ pdt_PRODUCTID   # writes public/ and the id into functions/api/license.js
+python3 build.py http://localhost:8000/ --no-product            # local preview only: Supporter Pack button disabled, don't deploy
 node test/core.test.js                                          # parser + stats
 NODE_PATH=$(npm root -g) node test/e2e.js                       # bookmarklet against a mocked AO3 (Playwright)
 node test/collector.cdp.mjs                                     # real c.js + core.js on a mocked AO3 in headless Chrome, no Playwright (reader, Writer's Edition, year fallback)
 ```
+
+The product id is required: without it (or if it doesn't start with `pdt_`) `build.py` stops with the usage line, because the Supporter Pack button would be broken. It also stops if any `__PRODUCT_ID__`, `__SITE__`, `__VERSION__` or `__MSVALIDATE__` placeholder is left in `public/*.html` or `public/*.js`. A `--no-product` build leaves `public/` different from the deployed site, so don't commit it.
 
 Copy, FAQ and guide pages live in `src/content.py`. Cloudflare Pages: no build command, output directory `public`. MIT license.
 

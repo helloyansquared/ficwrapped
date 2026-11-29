@@ -175,6 +175,16 @@
 
   const shortFandom = f => f.replace(/\s+-\s+[^-]+$/, "").replace(/\s*\((?:TV|Movies?|Video Games?|Anime|Comics|Cartoon)[^)]*\)\s*$/i, "").trim() || f;
 
+  // lists: one array of fandom tags per work. Tags that shorten to the same label on the cards ("Good Omens (TV)" and
+  // "Good Omens - Neil Gaiman & Terry Pratchett") are one entry, and a work tagged with both counts once.
+  // name is the full tag used most in that group.
+  function countFandoms(lists) {
+    lists = lists.map(l => (l || []).filter(Boolean));
+    const full = new Map();
+    count(lists.flatMap(l => Array.from(new Set(l)))).forEach(x => { const s = shortFandom(x.name); if (!full.has(s)) full.set(s, x.name); });
+    return count(lists.flatMap(l => Array.from(new Set(l.map(shortFandom))))).map(x => ({ name: full.get(x.name), n: x.n, short: x.name }));
+  }
+
   // year: a number (e.g. 2026) or "all"
   function computeStats(allItems, year) {
     const inYear = it => year === "all" || (it.lv && it.lv.slice(0, 4) === String(year));
@@ -183,8 +193,7 @@
     const works = items.length;
     const words = items.reduce((s, it) => s + (it.w || 0), 0);
     const visits = items.reduce((s, it) => s + (it.v || 1), 0);
-    const fandomsRaw = count(items.flatMap(it => Array.from(new Set(it.f || []))));
-    const fandoms = fandomsRaw.map(x => ({ ...x, short: shortFandom(x.name) }));
+    const fandoms = countFandoms(items.map(it => it.f));
     const ships = count(items.flatMap(it => it.r || []).filter(r => !/^(Gen|No Relationship|Other Relationship.*|Background Relationships?)$/i.test(r)));
     const chars = count(items.flatMap(it => it.c || []).filter(c => !/^(Original Characters?|Original Female Character\(s\)|Original Male Character\(s\)|Reader|You|Other Character Tags to Be Added)$/i.test(c)));
     const tags = count(items.flatMap(it => (it.g || []).filter(g => !BORING.test(g))));
@@ -297,7 +306,7 @@
     const fandomsOf = w => w.m && w.m.f && w.m.f.length ? w.m.f : ((w.fg || []).length ? w.fg : (w.fs ? w.fs.split(/,\s+/) : []));
     const matched = rows.filter(w => w.m);
     const words = sum("w"), hits = sum("h"), kudos = sum("k");
-    const fandoms = count(rows.flatMap(w => Array.from(new Set(fandomsOf(w))))).map(x => ({ ...x, short: shortFandom(x.name) }));
+    const fandoms = countFandoms(rows.map(fandomsOf));
     const ships = count(matched.flatMap(w => w.m.r || []).filter(r => !/^(Gen|No Relationship|Other Relationship.*|Background Relationships?)$/i.test(r)));
     const chars = count(matched.flatMap(w => w.m.c || []).filter(c => !/^(Original Characters?|Original Female Character\(s\)|Original Male Character\(s\)|Reader|You|Other Character Tags to Be Added)$/i.test(c)));
     const tags = count(matched.flatMap(w => (w.m.g || []).filter(g => !BORING.test(g))));
