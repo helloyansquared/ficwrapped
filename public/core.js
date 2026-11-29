@@ -227,5 +227,118 @@
     return Array.isArray(x) && x.length < 200000 && x.every(it => it && typeof it === "object" && (it.del || typeof it.t === "string"));
   }
 
-  return { parseDate, parseViewed, parseLi, parseReadingsDoc, parseText, merge, computeStats, personality, toCSV, validItems, shortFandom, clean, num };
+  // ── Writer's Edition: the author's own Statistics page (/users/NAME/stats) ──
+  // AO3 shows it only to the logged-in owner. With ?year=YYYY, "words" counts only the chapters posted that year;
+  // hits, kudos, comment threads, bookmarks and subscriptions are all-time totals for the works that had a chapter
+  // posted that year. If the owner posted nothing that year AO3 silently falls back to "All Years", so check `current`.
+  function parseStatsDoc(doc) {
+    const totalsEl = doc.querySelector("dl.statistics");
+    const list = doc.querySelector("ul.statistics.index");
+    const current = clean((doc.querySelector("ol.year .current") || {}).textContent || "");
+    const years = Array.from(doc.querySelectorAll("ol.year li")).map(li => clean(li.textContent)).filter(Boolean);
+    const dd = (el, sel) => { const x = el && el.querySelector(sel); return x ? num(x.textContent) : 0; };
+    const totals = totalsEl ? {
+      words: dd(totalsEl, "dd.words"), hits: dd(totalsEl, "dd.hits"), kudos: dd(totalsEl, "dd.kudos"),
+      comments: dd(totalsEl, "dd.comment.thread.count"), bookmarks: dd(totalsEl, "dd.bookmarks"),
+      subs: dd(totalsEl, "dd.subscriptions:not(.user)"), userSubs: dd(totalsEl, "dd.user.subscriptions")
+    } : null;
+    const byId = new Map();
+    if (list) Array.from(list.querySelectorAll("li.fandom")).forEach(fli => {
+      const groupFandom = clean((fli.querySelector("h5.heading") || {}).textContent || "");
+      Array.from(fli.querySelectorAll("ul.index > li")).forEach(li => {
+        const a = li.querySelector('dt a[href*="/works/"]'); if (!a) return;
+        const m = /\/works\/(\d+)/.exec(a.getAttribute("href") || ""); if (!m) return;
+        const id = Number(m[1]);
+        const st = li.querySelector("dl.stats");
+        const fs = clean((li.querySelector("dt span.fandom") || {}).textContent || "").replace(/^\(|\)$/g, "");
+        const old = byId.get(id);
+        if (old) { if (groupFandom && !old.fg.includes(groupFandom)) old.fg.push(groupFandom); return; }
+        byId.set(id, {
+          id, t: clean(a.textContent), fs, fg: groupFandom && groupFandom !== "All Fandoms" ? [groupFandom] : [],
+          w: num((li.querySelector("dt span.words") || {}).textContent),
+          h: dd(st, "dd.hits"), k: dd(st, "dd.kudos"), cm: dd(st, "dd.comments"), b: dd(st, "dd.bookmarks"), sub: dd(st, "dd.subscriptions")
+        });
+      });
+    });
+    const noStats = !totalsEl && !list && /no works posted/i.test((doc.body && doc.body.textContent) || "");
+    return { current, years, totals, works: Array.from(byId.values()), noStats };
+  }
+
+  // One page of the author's own works list (/users/NAME/works): tags, rating and status for each work.
+  function parseWorksDoc(doc) {
+    const items = Array.from(doc.querySelectorAll("li.work.blurb, li.blurb[id^='work_']")).filter(li => li.querySelector(".header h4.heading a")).map(li => {
+      const it = parseLi(li);
+      delete it.lv; delete it.v; delete it.mfl; delete it.up;
+      it.upd = parseDate((li.querySelector("p.datetime") || {}).textContent || "");
+      return it;
+    });
+    const pag = doc.querySelector("ol.pagination, .pagination");
+    const next = !!(pag && (pag.querySelector('a[rel="next"]') || pag.querySelector("li.next a")));
+    return { items, next };
+  }
+
+  const WTYPES = {
+    longfic: ["The Longfic Architect", (n, y) => `${n}k words per work${y}. You don't write stories, you build them.`],
+    oneshot: ["The Oneshot Machine", n => `${n} works, nearly all of them done in one chapter. Quick, complete, gone.`],
+    wip: ["The WIP Juggler", n => `${n} works in progress kept spinning at once. Your readers are on the edge of their seats.`],
+    multi: ["The Multifandom Menace", (n, y) => `${n} fandoms${y}. No fandom is safe from you.`],
+    loved: ["The Kudos Magnet", n => `${n} kudos for every 100 hits. When people read you, they love you.`],
+    talk: ["The Comment Section Host", n => `${n} comment threads per work. Your readers have things to say.`],
+    loyal: ["The One-Fandom Devotee", (n, y) => `Everything you wrote${y} was for ${n}. You know where home is.`],
+    steady: ["The Steady Hand", (n, y) => `${n} words${y}, one chapter at a time. That's how books get written.`]
+  };
+
+  // data: { stats: parseStatsDoc result, works: parseWorksDoc items, year }; hidden: work ids to leave off the cards
+  function computeWriterStats(data, hidden) {
+    const hide = new Set((hidden || []).map(Number));
+    const meta = new Map((data.works || []).map(w => [w.id, w]));
+    const rows = (data.stats.works || []).filter(w => !hide.has(w.id)).map(w => ({ ...w, m: meta.get(w.id) || null }));
+    const sum = k => rows.reduce((s, w) => s + (w[k] || 0), 0);
+    const fandomsOf = w => w.m && w.m.f && w.m.f.length ? w.m.f : ((w.fg || []).length ? w.fg : (w.fs ? w.fs.split(/,\s+/) : []));
+    const matched = rows.filter(w => w.m);
+    const words = sum("w"), hits = sum("h"), kudos = sum("k");
+    const fandoms = count(rows.flatMap(w => Array.from(new Set(fandomsOf(w))))).map(x => ({ ...x, short: shortFandom(x.name) }));
+    const ships = count(matched.flatMap(w => w.m.r || []).filter(r => !/^(Gen|No Relationship|Other Relationship.*|Background Relationships?)$/i.test(r)));
+    const chars = count(matched.flatMap(w => w.m.c || []).filter(c => !/^(Original Characters?|Original Female Character\(s\)|Original Male Character\(s\)|Reader|You|Other Character Tags to Be Added)$/i.test(c)));
+    const tags = count(matched.flatMap(w => (w.m.g || []).filter(g => !BORING.test(g))));
+    const ratings = ["General Audiences", "Teen And Up Audiences", "Mature", "Explicit", "Not Rated"].map(name => ({ name, n: matched.filter(w => w.m.rt === name).length }));
+    const cats = count(matched.flatMap(w => w.m.cat || []));
+    const by = k => rows.slice().sort((a, b) => (b[k] || 0) - (a[k] || 0) || (b.h || 0) - (a.h || 0))[0] || null;
+    const loved = rows.filter(w => w.h >= 100 && w.k).sort((a, b) => b.k / b.h - a.k / a.h)[0] || null;
+    const st = {
+      kind: "writer", year: data.year, works: rows.length, words, hits, kudos,
+      comments: sum("cm"), bookmarks: sum("b"), subs: sum("sub"), userSubs: (data.stats.totals || {}).userSubs || 0,
+      fandoms, ships, chars, tags, ratings, cats, matched: matched.length,
+      wips: matched.filter(w => !w.m.done).length, oneshots: matched.filter(w => w.m.cht === 1).length,
+      topHits: by("h"), topKudos: by("k"), biggest: by("w"), loved,
+      kph: hits ? Math.round(kudos / hits * 1000) / 10 : 0,
+      avgWords: rows.length ? Math.round(words / rows.length) : 0,
+      novels: Math.round(words / 90000 * 10) / 10,
+      hidden: hide.size
+    };
+    st.type = writerType(st);
+    return st;
+  }
+
+  function writerType(st) {
+    const yr = st.year === "all" ? "" : ` in ${st.year}`;
+    const pick = (id, v) => ({ id, name: WTYPES[id][0], line: WTYPES[id][1](v, yr), traits: [] });
+    const cpw = st.works ? st.comments / st.works : 0;
+    if (st.works >= 2 && st.avgWords >= 30000) return pick("longfic", Math.round(st.avgWords / 1000));
+    if (st.matched >= 6 && st.oneshots / st.matched >= 0.75) return pick("oneshot", st.works);
+    if (st.wips >= 3) return pick("wip", st.wips);
+    if (st.fandoms.length >= 4) return pick("multi", st.fandoms.length);
+    if (st.hits >= 500 && st.kph >= 8) return pick("loved", st.kph);
+    if (st.works && cpw >= 25) return pick("talk", Math.round(cpw));
+    if (st.fandoms.length === 1 && st.works >= 2) return pick("loyal", st.fandoms[0].short);
+    return pick("steady", st.words.toLocaleString("en-US"));
+  }
+
+  function validWriter(p) {
+    return !!(p && p.kind === "writer" && p.stats && Array.isArray(p.stats.works) && p.stats.works.length < 20000 &&
+      p.stats.works.every(w => w && typeof w.t === "string" && typeof w.id === "number") && (!p.works || Array.isArray(p.works)));
+  }
+
+  return { parseDate, parseViewed, parseLi, parseReadingsDoc, parseText, merge, computeStats, personality, toCSV, validItems, shortFandom, clean, num,
+    parseStatsDoc, parseWorksDoc, computeWriterStats, writerType, validWriter };
 });

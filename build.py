@@ -89,7 +89,9 @@ if product:
 (pub / 'c.js').write_text(finish((root / 'src/c.js').read_text()))
 
 # ── userscript (Greasy Fork): core.js + collector inlined, nothing loaded from elsewhere ──
-USERSCRIPT_VERSION = '1.0.' + str(int(hashlib.sha1((pub / 'core.js').read_bytes() + (root / 'src/c.js').read_bytes()).hexdigest()[:6], 16) % 100000)
+# Must only ever go up (userscript managers ignore lower versions). Bump USERSCRIPT_REV for a second release on the same day.
+USERSCRIPT_REV = 0
+USERSCRIPT_VERSION = '1.1.' + C.LAST_UPDATED.replace('-', '') + str(USERSCRIPT_REV)
 collector = finish((root / 'src/c.js').read_text())
 collector = (collector.replace('tap the FicWrapped bookmark again', 'click “Make my AO3 Wrapped” again')
                       .replace('then tap the bookmark again', 'then click "Make my AO3 Wrapped" again')
@@ -117,7 +119,8 @@ collector = collector.rstrip()[:-len('})();')] + '}\n'
 /* What this script does
    - Adds a "Make my AO3 Wrapped" link to your AO3 user menu and to your History page.
    - When you click it, it reads your own History pages (/users/YOU/readings) in this tab, about one page a second,
-     and pauses if AO3 asks it to slow down.
+     and pauses if AO3 asks it to slow down. If you pick Writer's Edition instead, it reads your own Statistics page
+     (/users/YOU/stats) and works list (/users/YOU/works) the same way.
    - When it's done, "Open my Wrapped" opens {site} in a new tab and hands the list to that tab with postMessage.
      Nothing is sent to any server, and it never reads your password or cookies.
    The same code runs as the FicWrapped bookmark: {site}c.js and {site}core.js. Source: {C.GITHUB} */
@@ -229,9 +232,9 @@ for p in C.PAGES:
     og = (EX(img[0]), 540, 960, img[1]) if img else None
     (out / 'index.html').write_text(finish(shell(p['title'], p['description'], url, p['h1'], p['crumb'], body, [crumbs_ld(p['crumb'], url), article, faq_ld(p['faq'])], updated=p['updated'], ogimg=og)))
 
-priv = f"""<p class="answer">FicWrapped reads your AO3 History and makes your Wrapped inside your own browser. Your History is never uploaded to us, stored by us or seen by us. This page lists the few things that do leave your device.</p>
+priv = f"""<p class="answer">FicWrapped reads your AO3 History (or, for the Writer's Edition, your own AO3 Statistics) and makes your Wrapped inside your own browser. None of it is ever uploaded to us, stored by us or seen by us. This page lists the few things that do leave your device.</p>
 <p class="meta">Last updated: <time datetime="{C.LAST_UPDATED}">{upd_human}</time></p>
-<h2>Your AO3 History</h2><p>The bookmark runs in your AO3 tab, fetches your own History pages from AO3, and passes the list straight to the FicWrapped tab with the browser's postMessage. Pasted or dropped pages are read by JavaScript on this page. Your latest Wrapped data is kept in your browser's local storage so it's still there after a reload; clear it by clearing this site's data in your browser.</p>
+<h2>Your AO3 History</h2><p>The bookmark runs in your AO3 tab, fetches your own History pages from AO3, and passes the list straight to the FicWrapped tab with the browser's postMessage. Pasted or dropped pages are read by JavaScript on this page. The Writer's Edition works the same way with your own Statistics page, which only you can open while logged in, and your works list. Your latest Wrapped data is kept in your browser's local storage so it's still there after a reload; clear it by clearing this site's data in your browser.</p>
 <h2>Your AO3 login</h2><p>FicWrapped never asks for your AO3 password and the bookmark doesn't read your cookies. You stay logged in to AO3 the normal way.</p>
 <h2>License keys</h2><p>When you activate the Supporter Pack, your license key is sent to a small checking service (a Cloudflare Pages Function) that asks Dodo Payments whether the key is valid for FicWrapped. The key and an activation ID are saved in your browser's local storage. The checking service doesn't keep the key and never receives your History.</p>
 <h2>Payments</h2><p>Payments are processed by Dodo Payments, the merchant of record, which handles your card details, sales tax and receipts under its own privacy policy. We never see your card number.</p>

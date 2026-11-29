@@ -33,8 +33,8 @@
   function frame(ctx, bg, fg, st, opts, idx, total) {
     ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
     ctx.fillStyle = fg; ctx.textBaseline = "alphabetic";
-    font(ctx, 34, 600, D);
-    ctx.fillText(`${opts.user ? opts.user + "'s " : ""}${st.year === "all" ? "all-time" : st.year} AO3 Wrapped`, M, 120);
+    const head = `${opts.user ? opts.user + "'s " : ""}${st.year === "all" ? "all-time" : st.year} AO3 Wrapped${st.kind === "writer" ? ": Writer's Edition" : ""}`;
+    fit(ctx, head, W - 2 * M, 34, 600, D, 24); ctx.fillText(head, M, 120);
     if (total) { // progress ticks like a story
       const tw = (W - 2 * M - (total - 1) * 8) / total;
       for (let i = 0; i < total; i++) { ctx.globalAlpha = i <= idx ? 1 : 0.25; ctx.fillRect(M + i * (tw + 8), 52, tw, 8); }
@@ -97,7 +97,7 @@
     },
     tags(ctx, st) {
       ctx.fillStyle = C.ink; fit(ctx, "Your tags, wrangled", W - 2 * M, 96, 800, D, 60); ctx.fillText("Your tags, wrangled", M, 330);
-      font(ctx, 40, 400, S, true); ctx.fillText("The additional tags you read most", M, 420);
+      font(ctx, 40, 400, S, true); ctx.fillText(st.kind === "writer" ? "The additional tags you used most" : "The additional tags you read most", M, 420);
       const list = st.tags.slice(0, 14); const max = list[0] ? list[0].n : 1;
       let x = M, y = 560;
       list.forEach((t, i) => {
@@ -122,11 +122,11 @@
       st.ratings.forEach(r => {
         ctx.fillStyle = RCOL[r.name]; ctx.fillRect(M, y - 54, 64, 64); ctx.lineWidth = 4; ctx.strokeStyle = C.paper; ctx.strokeRect(M, y - 54, 64, 64);
         ctx.fillStyle = C.paper; font(ctx, 48, 700, D); ctx.fillText(RSHORT[r.name], M + 96, y);
-        font(ctx, 40, 400, D); const pct = st.works ? Math.round(r.n / st.works * 100) : 0; ctx.fillText(`${fmt(r.n)} · ${pct}%`, M + 96, y + 52);
+        font(ctx, 40, 400, D); const base = st.kind === "writer" ? st.matched : st.works; const pct = base ? Math.round(r.n / base * 100) : 0; ctx.fillText(`${fmt(r.n)} · ${pct}%`, M + 96, y + 52);
         ctx.fillStyle = RCOL[r.name]; ctx.fillRect(M + 520, y - 30, Math.max(6, (W - 2 * M - 520) * r.n / max), 34);
         y += 170;
       });
-      const cats = st.cats.slice(0, 4).map(c => `${c.name} ${Math.round(c.n / Math.max(1, st.works) * 100)}%`).join("   ");
+      const cats = st.cats.slice(0, 4).map(c => `${c.name} ${Math.round(c.n / Math.max(1, st.kind === "writer" ? st.matched : st.works) * 100)}%`).join("   ");
       if (cats) { ctx.fillStyle = C.paper; font(ctx, 40, 400, S, true); ctx.fillText("Categories", M, 1530); font(ctx, 46, 700, D); text(ctx, cats, M, 1600, W - 2 * M, 56, 2); }
       return C.ink;
     },
@@ -172,7 +172,7 @@
     },
     type(ctx, st) {
       const t = st.type;
-      ctx.fillStyle = C.ink; font(ctx, 52, 600, D); ctx.fillText("Your reader type", M, 380);
+      ctx.fillStyle = C.ink; font(ctx, 52, 600, D); ctx.fillText(st.kind === "writer" ? "Your writer type" : "Your reader type", M, 380);
       const name = t.name.replace(/^The /, "");
       font(ctx, 52, 400, S, true); ctx.fillText("The", M, 520);
       font(ctx, 132, 800, D); let y = text(ctx, name, M, 670, W - 2 * M, 136, 4);
@@ -205,7 +205,133 @@
     }
   };
 
+  // ── Writer's Edition cards (st.kind === "writer", from FW.computeWriterStats) ──
+  const plural = (n, one, many) => `${fmt(n)} ${n === 1 ? one : (many || one + "s")}`;
+  const fandomLine = w => (w.m && w.m.f && w.m.f.length ? w.m.f : (w.fg && w.fg.length ? w.fg : (w.fs ? [w.fs] : []))).map(f => root.FW ? root.FW.shortFandom(f) : f).join(", ");
+  function workBox(ctx, w, y, fill) {
+    font(ctx, 60, 600, S, true); const tl = Math.min(3, lines(ctx, w.t, W - 2 * M - 100, 3).length);
+    const fl = fandomLine(w); const boxH = 150 + tl * 72 + (fl ? 56 : 0);
+    sticker(ctx, M, y, W - 2 * M, boxH, fill || C.paper);
+    ctx.fillStyle = C.ink; font(ctx, 60, 600, S, true); const yy = text(ctx, w.t, M + 50, y + 110, W - 2 * M - 100, 72, 3);
+    if (fl) { ctx.fillStyle = C.violet; font(ctx, 38, 400, D); text(ctx, fl, M + 50, yy + 10, W - 2 * M - 100, 48, 1); }
+    return y + boxH;
+  }
+
+  const WCARDS = {
+    wcover(ctx, st, o) {
+      ctx.fillStyle = C.paper; font(ctx, 72, 600, D); text(ctx, o.user ? `${o.user}'s` : "Your", M, 470, W - 2 * M, 80, 2);
+      const yr = st.year === "all" ? "Ever" : String(st.year);
+      fit(ctx, yr, W - 2 * M, 400, 800, D, 120); ctx.fillText(yr, M - 10, 830);
+      font(ctx, 72, 600, D); ctx.fillText("on AO3,", M, 960); ctx.fillText("written.", M, 1045);
+      sticker(ctx, M, 1220, W - 2 * M, 300, C.sun);
+      ctx.fillStyle = C.ink; font(ctx, 46, 400, S, true);
+      text(ctx, `${plural(st.works, "work")} ${st.year === "all" ? "posted" : "posted or updated"}, ${fmt(st.words)} words written.`, M + 44, 1310, W - 2 * M - 88, 62, 3);
+      return C.violet;
+    },
+    wwords(ctx, st) {
+      ctx.fillStyle = C.paper; font(ctx, 60, 600, D); ctx.fillText("You wrote", M, 400);
+      fit(ctx, fmt(st.words), W - 2 * M, 300, 800, D, 100); ctx.fillStyle = C.sun; ctx.fillText(fmt(st.words), M - 8, 700);
+      ctx.fillStyle = C.paper; font(ctx, 60, 600, D); ctx.fillText(st.year === "all" ? "words on AO3" : `words in ${st.year}`, M, 800);
+      const rows = [[fmt(st.works), st.year === "all" ? (st.works === 1 ? "work" : "works") : (st.works === 1 ? "work posted or updated" : "works posted or updated")],
+        [st.novels >= 1 ? `≈ ${st.novels}` : "< 1", st.novels === 1 ? "novel's worth" : "novels' worth"],
+        [fmt(st.fandoms.length), st.fandoms.length === 1 ? "fandom" : "fandoms"], [fmt(st.avgWords), "words per work"]];
+      let y = 980;
+      rows.forEach(([a, b], i) => { ctx.fillStyle = [C.mint, C.coral, C.violet, C.sun][i]; ctx.fillRect(M, y - 52, 18, 64); ctx.fillStyle = C.paper; font(ctx, 70, 800, D); ctx.fillText(a, M + 44, y); const aw = ctx.measureText(a).width; font(ctx, 40, 400, D); ctx.fillText(b, M + 64 + aw, y); y += 150; });
+      ctx.globalAlpha = 0.7; font(ctx, 30, 400, D); text(ctx, st.year === "all" ? "From your AO3 Statistics page." : `Counts the words in the chapters you posted in ${st.year}, from your AO3 Statistics page.`, M, 1640, W - 2 * M, 40, 2); ctx.globalAlpha = 1;
+      return C.ink;
+    },
+    wreach(ctx, st) {
+      ctx.fillStyle = C.ink; font(ctx, 96, 800, D); text(ctx, "Your readers showed up", M, 330, W - 2 * M, 100, 2);
+      const rows = [[st.hits, st.hits === 1 ? "hit" : "hits"], [st.kudos, "kudos"], [st.comments, st.comments === 1 ? "comment thread" : "comment threads"], [st.bookmarks, st.bookmarks === 1 ? "bookmark" : "bookmarks"]];
+      if (st.subs) rows.push([st.subs, st.subs === 1 ? "subscription" : "subscriptions"]);
+      let y = 640;
+      rows.forEach(([n, label], i) => {
+        ctx.fillStyle = C.ink; fit(ctx, fmt(n), 540, 120, 800, D, 60); ctx.fillText(fmt(n), M, y);
+        fit(ctx, label, W - M - (M + 580), 46, 600, D, 30); ctx.fillText(label, M + 580, y - 14);
+        ctx.fillStyle = [C.violet, C.coral, C.mint, C.paper, C.lilac][i]; ctx.fillRect(M + 580, y + 2, 220, 14); ctx.lineWidth = 4; ctx.strokeStyle = C.ink; ctx.strokeRect(M + 580, y + 2, 220, 14);
+        y += 170;
+      });
+      if (st.userSubs) { font(ctx, 44, 400, S, true); ctx.fillStyle = C.ink; text(ctx, `And ${plural(st.userSubs, "person subscribes", "people subscribe")} to you.`, M, y + 10, W - 2 * M, 54, 2); }
+      ctx.globalAlpha = 0.75; font(ctx, 30, 400, D); ctx.fillStyle = C.ink;
+      text(ctx, st.year === "all" ? "All-time totals from your AO3 Statistics page." : `All-time totals for the works you posted or updated in ${st.year}. AO3 doesn't split these by year.`, M, 1640, W - 2 * M, 40, 2); ctx.globalAlpha = 1;
+      return C.sun;
+    },
+    wtop(ctx, st) {
+      const w = st.topHits;
+      ctx.fillStyle = C.paper; font(ctx, 96, 800, D); text(ctx, "Your most-read work", M, 330, W - 2 * M, 100, 2);
+      const yb = workBox(ctx, w, 520, C.paper) - 40;
+      ctx.fillStyle = C.paper; fit(ctx, fmt(w.h), W - 2 * M, 200, 800, D, 90); ctx.fillText(fmt(w.h), M - 6, yb + 260);
+      font(ctx, 52, 600, D); ctx.fillText(w.h === 1 ? "hit" : "hits", M, yb + 330);
+      font(ctx, 42, 400, D); text(ctx, `${fmt(w.k)} kudos · ${plural(w.cm, "comment thread")} · ${plural(w.b, "bookmark")}`, M, yb + 430, W - 2 * M, 52, 2);
+      ctx.globalAlpha = 0.75; font(ctx, 30, 400, D); text(ctx, st.year === "all" ? "All-time numbers from your AO3 Statistics page." : `Of the works you posted or updated in ${st.year}. Hits, kudos and comments are all-time totals.`, M, 1640, W - 2 * M, 40, 2); ctx.globalAlpha = 1;
+      return C.violet;
+    },
+    wloved(ctx, st) {
+      const w = st.loved; const r = Math.round(w.k / w.h * 1000) / 10;
+      ctx.fillStyle = C.ink; font(ctx, 96, 800, D); text(ctx, "The one they loved most", M, 330, W - 2 * M, 100, 2);
+      const yb = workBox(ctx, w, 520, C.paper) - 40;
+      ctx.fillStyle = C.ink; font(ctx, 200, 800, D); ctx.fillText(String(r), M - 6, yb + 260);
+      font(ctx, 52, 600, D); ctx.fillText("kudos per 100 hits", M, yb + 330);
+      font(ctx, 40, 400, S, true); text(ctx, `Across all the works on these cards, it was ${st.kph}.`, M, yb + 430, W - 2 * M, 52, 2);
+      ctx.globalAlpha = 0.7; font(ctx, 30, 400, D); ctx.fillText("Works with fewer than 100 hits are left out.", M, 1640); ctx.globalAlpha = 1;
+      return C.coral;
+    },
+    wfandoms(ctx, st) {
+      ctx.fillStyle = C.ink; font(ctx, 96, 800, D); text(ctx, "Where you wrote", M, 330, W - 2 * M, 100, 2);
+      font(ctx, 40, 400, S, true); ctx.fillText(`${plural(st.fandoms.length, "fandom")} ${st.year === "all" ? "so far" : "this year"}`, M, 420);
+      rankList(ctx, st.fandoms, 520, C.ink, C.paper, { label: x => x.short, unit: "work" });
+      return C.sun;
+    },
+    wships(ctx, st) {
+      ctx.fillStyle = C.ink; font(ctx, 96, 800, D); text(ctx, "The ships you wrote", M, 330, W - 2 * M, 100, 2);
+      rankList(ctx, st.ships, 560, C.ink, C.paper, { size: 50, unit: "work" });
+      return C.coral;
+    },
+    wchars(ctx, st) {
+      ctx.fillStyle = C.ink; font(ctx, 96, 800, D); text(ctx, "Who you wrote about", M, 330, W - 2 * M, 100, 2);
+      rankList(ctx, st.chars, 560, C.ink, C.paper, { unit: "work" });
+      return C.mint;
+    },
+    wsummary(ctx, st, o) {
+      ctx.fillStyle = C.ink; font(ctx, 46, 400, S, true); ctx.fillText(st.year === "all" ? "A writing life in one work" : `A ${st.year} of writing in one work`, M, 270);
+      sticker(ctx, M, 320, W - 2 * M, 1300, C.paper, 10);
+      let y = 420; const L = M + 40, R = W - M - 40, kw = 300;
+      const row = (k, v, color) => {
+        if (!v) return; ctx.fillStyle = C.ink; font(ctx, 32, 700, D); ctx.fillText(k, L, y);
+        ctx.fillStyle = color || C.violet; font(ctx, 36, 400, D); const ny = text(ctx, v, L + kw, y, R - L - kw, 46, 3); y = Math.max(ny, y + 46) + 26;
+      };
+      const topR = st.ratings.slice().sort((a, b) => b.n - a.n)[0];
+      row("Rating:", topR && topR.n ? topR.name : "", C.ink);
+      row("Fandoms:", st.fandoms.slice(0, 4).map(f => f.short).join(", "));
+      row("Relationships:", st.ships.slice(0, 3).map(s => s.name).join(", "));
+      row("Characters:", st.chars.slice(0, 4).map(s => s.name).join(", "));
+      row("Additional Tags:", st.tags.slice(0, 6).map(s => s.name).join(", "));
+      y += 10; ctx.fillStyle = C.ink; ctx.fillRect(L, y - 20, R - L, 4); y += 50;
+      font(ctx, 64, 800, D); y = text(ctx, `${o.user ? o.user + "'s" : "My"} ${st.year === "all" ? "AO3" : st.year}`, L, y, R - L, 70, 2);
+      font(ctx, 36, 400, S, true); ctx.fillText("Writer type: " + st.type.name.replace(/^The /, ""), L, y + 10); y += 90;
+      const stats = [["Works", fmt(st.works)], ["Words", fmt(st.words)], [st.year === "all" ? "Hits" : "Hits, all-time", fmt(st.hits)], [st.year === "all" ? "Kudos" : "Kudos, all-time", fmt(st.kudos)]];
+      ctx.fillStyle = C.ink;
+      stats.forEach(([k, v], i) => { const x = L + (i % 2) * ((R - L) / 2), yy = y + Math.floor(i / 2) * 110; font(ctx, 30, 600, D); ctx.fillText(k + ":", x, yy); fit(ctx, v, (R - L) / 2 - 20, 54, 800, D, 36); ctx.fillText(v, x, yy + 58); });
+      return C.lilac;
+    }
+  };
+  Object.assign(CARDS, WCARDS);
+
+  function planWriter(st) {
+    const ids = ["wcover", "wwords", "wreach"];
+    if (st.topHits && st.topHits.h) ids.push("wtop");
+    if (st.loved && st.works >= 2 && (!st.topHits || st.loved.id !== st.topHits.id)) ids.push("wloved");
+    if (st.fandoms.length) ids.push("wfandoms");
+    if (st.ships.length) ids.push("wships");
+    if (st.chars.length) ids.push("wchars");
+    if (st.tags.length >= 3) ids.push("tags");
+    if (st.matched >= 2) ids.push("ratings");
+    ids.push("type", "wsummary");
+    return ids;
+  }
+
   function plan(st) {
+    if (st.kind === "writer") return planWriter(st);
     const ids = ["cover", "numbers", "fandoms"];
     if (st.ships.length) ids.push("ships");
     if (st.chars.length) ids.push("characters");

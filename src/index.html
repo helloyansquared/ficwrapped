@@ -109,6 +109,8 @@ code{font:15px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:v
 .pack small{display:block;color:var(--soft);margin-top:10px;font-size:14px}
 .keyrow{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}.keyrow input{flex:1;min-width:200px;font:inherit;font-size:16px;padding:10px;border:2px solid var(--ink);border-radius:10px;min-height:48px}
 .ok{color:#127a4a;font-weight:700}.bad{color:#a1122a;font-weight:700}
+#wrapped.empty .stage,#wrapped.empty .ctrls,#wrapped.writer .export,#wrapped.writer .poster-only,#wrapped.writer .pro .pro-tools{display:none}.writer-only{display:none}#wrapped.writer .writer-only{display:block}
+.wlist{margin-top:22px}.wlist label{display:flex;gap:10px;align-items:flex-start;margin:6px 0;font-size:15px;line-height:1.4}.wlist input{margin-top:4px}.wlist small{color:var(--soft)}
 .export{margin-top:22px}.export h3{margin:0 0 6px}.export p{margin:0 0 12px}.pro-tools{display:none;gap:10px;flex-wrap:wrap;margin-top:12px}.pro .pro-tools{display:flex}.pro .buy{display:none}
 .alt-text{font-size:15px;color:var(--soft)}
 .alt-text summary{cursor:pointer;font-weight:600;color:var(--ink);min-height:44px;display:flex;align-items:center}
@@ -155,6 +157,7 @@ footer a{color:#fff}
       <a class="btn plain" href="#how">How to use it</a>
     </div>
     <p class="hint">On a computer, drag the purple button to your bookmarks bar. On a phone, <a href="#phone">follow these steps</a> or <a href="#load">paste your History</a>.</p>
+    <p class="hint">Write fic? Click the same bookmark on AO3 and choose <b>Writer's Edition</b> for cards made from your own AO3 Statistics: words you wrote, hits, kudos and your most-read work. <a href="/ao3-wrapped-for-writers/">How the Writer's Edition works</a>.</p>
   </div>
   <div class="demo">
     <img src="/img/examples/ficwrapped-example-4-reader-type-540.webp" width="540" height="960" fetchpriority="high" alt="Example AO3 Wrapped reader-type card: The Slow Burn Devotee">
@@ -179,6 +182,7 @@ footer a{color:#fff}
       </div>
       <div class="thumbs" id="thumbs" aria-label="All cards"></div>
       <details class="alt-text"><summary>Read your Wrapped as text</summary><div id="altText"></div></details>
+      <details class="wlist writer-only" id="wlist"><summary>Choose which works are on your cards</summary><p><small>Untick a work to leave it out of every number and card, for example an anonymous gift or an exchange fic that isn't revealed yet.</small></p><div id="wlistBox"></div></details>
       <div class="export" id="export">
         <h3>Keep a copy of your History</h3>
         <p>Free: save every work you loaded as a spreadsheet, or as one searchable page that works offline, with a link back to each fic on AO3.</p>
@@ -188,9 +192,10 @@ footer a{color:#fff}
         <h3>FicWrapped Supporter Pack</h3>
         <p>The Wrapped is free. If it made you smile, the Supporter Pack adds:</p>
         <ul>
-          <li>A print-ready poster of your year (A4 PDF and PNG, three colours)</li>
+          <li class="poster-only">A print-ready poster of your reading year (A4 PDF and PNG, three colours)</li>
           <li>Every card without the web address</li>
         </ul>
+        <p class="writer-only"><small>The poster is made from your reading History, so it isn't part of the Writer's Edition. Here the Pack takes the web address off every card.</small></p>
         <div class="buy">
           <a class="btn violet" id="buy" href="#" target="_blank" rel="noopener">Get the Supporter Pack · $3.99</a>
           <small>One-time payment through Dodo Payments in a new tab. This tab unlocks by itself when you've paid. Tax included; you may be charged in your local currency.</small>
@@ -254,7 +259,7 @@ footer a{color:#fff}
       <h2>No bookmarks? Paste your History instead</h2>
       <p>Open <a href="https://archiveofourown.org/" rel="noopener">AO3</a> and go to your <b>History</b> (your name in the top menu, then History). Select the whole page, copy it, and paste it in the box. Do the same for page 2, 3 and so on, until you reach the start of the year.</p>
       <p>You can also drop the data file the bookmark saves, or History pages you saved from your browser.</p>
-      <p><button class="btn plain" id="sample" type="button">Try it with example data</button></p>
+      <p><button class="btn plain" id="sample" type="button">Try it with example data</button> <button class="btn plain" id="sampleW" type="button">Writer's Edition example</button></p>
     </div>
     <div>
       <div class="paste" id="paste" contenteditable="true" role="textbox" aria-multiline="true" aria-label="Paste your AO3 History page here" data-ph="Paste a History page here, or drop files"></div>
@@ -334,7 +339,18 @@ let DATA = null;   // { user, year, items }
 let STATS = null, IDS = [], cur = 0, pro = false;
 const thumbsCache = {};
 
+const validSaved = d => !!d && (d.kind === "writer" ? FW.validWriter(d) : FW.validItems(d.items));
 function setData(payload, from) {
+  if (payload && payload.kind === "writer") {
+    if (!FW.validWriter(payload)) { status("That file doesn't look like AO3 Statistics data.", true); return; }
+    const listed = new Set((payload.works || []).map(w => w.id));
+    // works on the Statistics page but missing from a fully read works list are usually anonymous or unrevealed: off by default
+    const hidden = Array.isArray(payload.hidden) ? payload.hidden.map(Number) : (payload.listComplete ? payload.stats.works.filter(w => !listed.has(w.id)).map(w => w.id) : []);
+    DATA = { kind: "writer", user: String(payload.user || "").slice(0, 40), year: payload.year === "all" ? "all" : Number(payload.year) || thisYear, stats: payload.stats, works: payload.works || [], listComplete: !!payload.listComplete, hidden, at: payload.at || new Date().toISOString() };
+    if (!store.set(DKEY, DATA)) console.warn("Data too big to keep after reload");
+    render();
+    return;
+  }
   if (!payload || !FW.validItems(payload.items)) { status("That file doesn't look like AO3 History data.", true); return; }
   DATA = { user: String(payload.user || "").slice(0, 40), year: payload.year === "all" ? "all" : Number(payload.year) || thisYear, items: payload.items, at: payload.at || new Date().toISOString() };
   if (!store.set(DKEY, DATA)) console.warn("History too big to keep after reload");
@@ -342,6 +358,9 @@ function setData(payload, from) {
 }
 
 async function render() {
+  const writer = DATA.kind === "writer";
+  $("wrapped").classList.toggle("writer", writer);
+  if (writer) return renderWriter();
   STATS = FW.computeStats(DATA.items, DATA.year);
   if (!STATS.works) {
     const years = Array.from(new Set(DATA.items.map(i => (i.lv || "").slice(0, 4)).filter(Boolean))).sort().reverse();
@@ -358,6 +377,40 @@ async function render() {
   $("wrapped").classList.add("on");
   drawCurrent(); buildThumbs(); altText();
   $("wrapped").scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+}
+async function renderWriter() {
+  STATS = FW.computeWriterStats(DATA, DATA.hidden);
+  buildWorkList();
+  $("wrapped").classList.toggle("empty", !STATS.works);
+  if (!STATS.works) {
+    IDS = []; cur = 0; $("thumbs").innerHTML = ""; $("altText").innerHTML = "";
+    const cv = $("card"); cv.getContext("2d").clearRect(0, 0, cv.width, cv.height);
+    $("wLede").textContent = "Every work is unticked, so there are no cards. Tick at least one work below.";
+    $("wlist").open = true; $("wrapped").classList.add("on"); return;
+  }
+  if (window.Found && Found.event) Found.event("made");
+  IDS = FWCards.plan(STATS); cur = 0;
+  await fontsLoad();
+  const who = DATA.user ? `${DATA.user}'s` : "Your";
+  $("wTitle").textContent = `${who} ${DATA.year === "all" ? "all-time" : DATA.year} AO3 Wrapped: Writer's Edition`;
+  const left = (STATS.hidden ? ` ${STATS.hidden} work${STATS.hidden === 1 ? " is" : "s are"} left off; change that under "Choose which works are on your cards".` : "") +
+    (DATA.listComplete ? "" : " FicWrapped couldn't read your whole works list, so it can't tell which works are anonymous or unrevealed. Check the list below before you share.");
+  if (!DATA.listComplete) $("wlist").open = true;
+  $("wLede").textContent = `${fmt(STATS.works)} work${STATS.works === 1 ? "" : "s"}, ${fmt(STATS.words)} words, ${fmt(STATS.hits)} hits. Words are what you posted${DATA.year === "all" ? "" : " in " + DATA.year}; hits, kudos and comments are all-time totals for those works.${left} Tap the right side of the card for the next one.`;
+  $("wrapped").classList.add("on");
+  drawCurrent(); buildThumbs(); altText();
+  if (!renderWriter.scrolled) { renderWriter.scrolled = true; $("wrapped").scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); }
+}
+function buildWorkList() {
+  const hidden = new Set(DATA.hidden);
+  const listed = new Set(DATA.works.map(w => w.id));
+  $("wlistBox").innerHTML = DATA.stats.works.map(w => `<label><input type="checkbox" data-id="${w.id}"${hidden.has(w.id) ? "" : " checked"}><span>${esc(w.t)} <small>(${fmt(w.w)} words${DATA.listComplete && !listed.has(w.id) ? ", not on your public works list: anonymous or unrevealed?" : ""})</small></span></label>`).join("");
+  if (DATA.hidden.length) $("wlist").open = true;
+  $("wlistBox").querySelectorAll("input").forEach(cb => cb.onchange = () => {
+    const id = Number(cb.dataset.id);
+    DATA.hidden = DATA.hidden.filter(x => x !== id); if (!cb.checked) DATA.hidden.push(id);
+    store.set(DKEY, DATA); render();
+  });
 }
 const opts = () => ({ user: DATA.user, clean: pro });
 function drawCurrent() {
@@ -377,12 +430,20 @@ function buildThumbs() {
   });
   drawCurrent();
 }
-function go(d) { cur = (cur + d + IDS.length) % IDS.length; drawCurrent(); }
+function go(d) { if (!IDS.length) return; cur = (cur + d + IDS.length) % IDS.length; drawCurrent(); }
 $("prev").onclick = () => go(-1); $("next").onclick = () => go(1);
 document.addEventListener("keydown", e => { if (!$("wrapped").classList.contains("on") || /input|textarea|select/i.test(e.target.tagName) || e.target.isContentEditable) return; if (e.key === "ArrowRight") go(1); if (e.key === "ArrowLeft") go(-1); });
 
 function altText() {
   const s = STATS, li = (a, f) => a.slice(0, 5).map(x => `<li>${esc(f ? f(x) : x.name)} (${fmt(x.n)})</li>`).join("");
+  if (s.kind === "writer") {
+    $("altText").innerHTML = `<p>${fmt(s.works)} works, ${fmt(s.words)} words written (about ${s.novels} novels). All-time totals for these works: ${fmt(s.hits)} hits, ${fmt(s.kudos)} kudos, ${fmt(s.comments)} comment threads, ${fmt(s.bookmarks)} bookmarks.</p>
+      ${s.topHits ? `<p><b>Most-read work</b>: ${esc(s.topHits.t)}, ${fmt(s.topHits.h)} hits.</p>` : ""}${s.loved ? `<p><b>Most kudos per hit</b>: ${esc(s.loved.t)}.</p>` : ""}
+      <p><b>Fandoms</b></p><ol>${li(s.fandoms, x => x.short)}</ol>${s.ships.length ? `<p><b>Ships</b></p><ol>${li(s.ships)}</ol>` : ""}
+      ${s.tags.length ? `<p><b>Tags</b>: ${s.tags.slice(0, 10).map(t => esc(t.name)).join(", ")}</p>` : ""}
+      <p><b>Writer type</b>: ${esc(s.type.name)}. ${esc(s.type.line)}</p>`;
+    return;
+  }
   $("altText").innerHTML = `<p>${fmt(s.works)} fics, ${fmt(s.words)} words (about ${s.novels} novels, ${fmt(s.hours)} hours), ${fmt(s.visits)} visits.</p>
     <p><b>Top fandoms</b></p><ol>${li(s.fandoms, x => x.short)}</ol>${s.ships.length ? `<p><b>Top ships</b></p><ol>${li(s.ships)}</ol>` : ""}${s.chars.length ? `<p><b>Top characters</b></p><ol>${li(s.chars)}</ol>` : ""}
     ${s.tags.length ? `<p><b>Top tags</b>: ${s.tags.slice(0, 10).map(t => esc(t.name)).join(", ")}</p>` : ""}
@@ -391,7 +452,7 @@ function altText() {
 }
 
 // saving & sharing
-const fname = id => `ao3-wrapped-${DATA.year}-${String(IDS.indexOf(id) + 1).padStart(2, "0")}-${id}.png`;
+const fname = id => `ao3-wrapped-${DATA.kind === "writer" ? "writers-edition-" : ""}${DATA.year}-${String(IDS.indexOf(id) + 1).padStart(2, "0")}-${id}.png`;
 const toBlob = c => new Promise(r => c.toBlob(r, "image/png"));
 function download(blob, name) { const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); if (window.Found && Found.event) { Found.event("saved"); Found.ask(); } setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500); }
 $("saveOne").onclick = async () => download(await toBlob(FWCards.draw(document.createElement("canvas"), IDS[cur], STATS, opts())), fname(IDS[cur]));
@@ -403,7 +464,7 @@ $("saveAll").onclick = async () => {
 };
 $("share").onclick = async () => {
   const file = new File([await toBlob(FWCards.draw(document.createElement("canvas"), IDS[cur], STATS, opts()))], fname(IDS[cur]), { type: "image/png" });
-  const text = `My ${DATA.year === "all" ? "" : DATA.year + " "}AO3 Wrapped, made with FicWrapped: ${SITE}`;
+  const text = `My ${DATA.year === "all" ? "" : DATA.year + " "}AO3 Wrapped${DATA.kind === "writer" ? " (Writer's Edition)" : ""}, made with FicWrapped: ${SITE}`;
   if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], text }); if (window.Found && Found.event) { Found.event("shared"); Found.ask(); } return; } catch (e) { if (e.name === "AbortError") return; } }
   download(file, file.name);
   try { await navigator.clipboard.writeText(text); $("wLede").textContent = "Image saved. A caption with the link is on your clipboard."; } catch (e) {}
@@ -460,6 +521,19 @@ function sampleItems() {
   });
 }
 $("sample").onclick = () => setData({ user: "example_reader", year: thisYear, items: sampleItems() }, "sample");
+function sampleWriter() {
+  const W = [["The Cartographer's Apprentice", "Hades (Video Game)", ["Zagreus/Thanatos (Hades)"], ["Zagreus (Hades)", "Thanatos (Hades)"], ["Slow Burn", "Mutual Pining", "Found Family"], "Teen And Up Audiences", 64200, 41200, 3900, 610, 880, 540, 0, 24],
+    ["Ash and Asphodel", "Hades (Video Game)", ["Megaera/Zagreus (Hades)"], ["Megaera (Hades)", "Zagreus (Hades)"], ["Enemies to Lovers", "Angst with a Happy Ending"], "Mature", 18400, 9800, 1210, 140, 260, 0, 1, 6],
+    ["Small Hours", "Good Omens (TV)", ["Aziraphale/Crowley (Good Omens)"], ["Aziraphale (Good Omens)", "Crowley (Good Omens)"], ["Fluff", "Domestic Fluff", "Pining"], "General Audiences", 4100, 3300, 520, 48, 61, 0, 1, 1],
+    ["A Lesson in Patience", "Good Omens (TV)", ["Aziraphale/Crowley (Good Omens)"], ["Crowley (Good Omens)"], ["Hurt/Comfort", "Fluff"], "Teen And Up Audiences", 2600, 1900, 330, 22, 30, 0, 1, 1],
+    ["Paper Moons", "Star Wars - All Media Types", ["Obi-Wan Kenobi & Anakin Skywalker"], ["Obi-Wan Kenobi", "Anakin Skywalker"], ["Found Family", "Hurt/Comfort"], "Teen And Up Audiences", 11800, 5400, 640, 71, 120, 95, 0, 9]];
+  const stats = { current: String(thisYear), years: ["All Years", String(thisYear)], totals: null, noStats: false,
+    works: W.map((w, i) => ({ id: 9000 + i, t: w[0], fs: w[1], fg: [], w: w[6], h: w[7], k: w[8], cm: w[9], b: w[10], sub: w[11] })) };
+  stats.totals = { userSubs: 37 };
+  const works = W.map((w, i) => ({ id: 9000 + i, t: w[0], a: ["example_writer"], f: [w[1]], r: w[2], c: w[3], g: w[4], rt: w[5], cat: [w[2][0].includes("&") ? "Gen" : "M/M"], done: w[12], wa: [], w: w[6], chp: w[13], cht: w[12] ? w[13] : 0, k: w[8], h: w[7], lang: "English", own: 0, upd: `${thisYear}-11-0${i + 1}` }));
+  return { v: 1, kind: "writer", user: "example_writer", year: thisYear, stats, works, listComplete: true };
+}
+$("sampleW").onclick = () => setData(sampleWriter(), "sample");
 
 
 // ── data from the bookmark (other tab) ──
@@ -476,7 +550,7 @@ if (location.hash === "#from-ao3") {
   } else status("Open your Wrapped with the button in the FicWrapped box on AO3, or drop the saved data file here.", true);
 } else {
   const saved = store.get(DKEY);
-  if (saved && FW.validItems(saved.items)) { DATA = saved; render(); }
+  if (validSaved(saved)) { DATA = saved; render(); }
 }
 
 // ── Supporter Pack ──
@@ -501,7 +575,7 @@ if (qs.get("license_key")) {
   history.replaceState(null, "", location.pathname);
   $("keyMsg").dataset.from = "checkout";
   activate(key, $("keyMsg")).then(ok => { if (ok) $("keyMsg").innerHTML = `Supporter Pack unlocked. If your Wrapped is open in another tab, it has unlocked there too. Your key (also emailed to you): <code>${esc(key)}</code>`; });
-  if (!DATA) { const saved = store.get(DKEY); if (saved) { DATA = saved; render(); } }
+  if (!DATA) { const saved = store.get(DKEY); if (validSaved(saved)) { DATA = saved; render(); } }
 } else if (qs.get("unlock")) history.replaceState(null, "", location.pathname);
 if (store.get(LKEY)) setPro(true);
 window.addEventListener("storage", e => { if (e.key === LKEY && e.newValue) { setPro(true); $("keyMsg").textContent = "Supporter Pack unlocked. Thank you!"; $("keyMsg").className = "ok"; } });

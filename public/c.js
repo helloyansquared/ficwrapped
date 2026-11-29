@@ -1,8 +1,11 @@
 /* FicWrapped collector. The FicWrapped bookmark loads this file on archiveofourown.org.
-   It reads YOUR History pages (/users/you/readings) in this tab, slowly, the same way you would by
-   clicking "Next", and hands the result to ficwrapped.yansquared.com in a new tab.
-   It never reads or sends your password, cookies or anything outside your History, and it sends
-   nothing to any server: the data goes straight from this tab to the FicWrapped tab you open. */
+   Reader Wrapped: it reads YOUR History pages (/users/you/readings) in this tab, slowly, the same way you
+   would by clicking "Next".
+   Writer's Edition (only if you click it): it reads YOUR Statistics page (/users/you/stats) and your own
+   works list (/users/you/works), pages AO3 already shows you as their author.
+   It hands the result to ficwrapped.yansquared.com in a new tab. It never reads or sends your password or
+   cookies, reads nothing beyond those pages of your own account, and sends nothing to any server: the data
+   goes straight from this tab to the FicWrapped tab you open. */
 (function () {
   "use strict";
   var SITE = "https://ficwrapped.yansquared.com/";
@@ -35,10 +38,10 @@
   function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
 
   function loadCore() {
-    if (window.FW && window.FW.parseReadingsDoc) return Promise.resolve();
+    if (window.FW && window.FW.parseReadingsDoc && window.FW.parseStatsDoc) return Promise.resolve();
     return new Promise(function (res, rej) {
       var s = document.createElement("script");
-      s.src = SITE + "core.js?v=60c735c3";
+      s.src = SITE + "core.js?v=37283c81";
       s.onload = res; s.onerror = function () { rej(new Error("core")); };
       document.head.appendChild(s);
     });
@@ -60,7 +63,13 @@
   view('<h2>Your AO3 Wrapped</h2><p>Hi, ' + esc(user) + '. FicWrapped will read your History pages here, one every second or so, then open your Wrapped in a new tab.</p>' +
     '<label>Year <select id="yr"><option value="' + thisYear + '">' + thisYear + '</option><option value="' + (thisYear - 1) + '">' + (thisYear - 1) + '</option><option value="all">All time (slower)</option></select></label>' +
     '<label><input type="checkbox" id="mfl"> Also save my Marked for Later list</label>' +
-    '<button class="go" id="start">Read my History</button><p><small>Nothing is sent to FicWrapped\'s server. Your password and cookies are never touched.</small></p>');
+    '<button class="go" id="start">Read my History</button><button class="go alt" id="writer">Writer\'s Edition</button>' +
+    '<p><small>Writer\'s Edition reads your own Statistics page and works list instead, for a Wrapped of what you wrote. Nothing is sent to FicWrapped\'s server. Your password and cookies are never touched.</small></p>');
+  root.getElementById("writer").onclick = function () {
+    var v = root.getElementById("yr").value;
+    year = v === "all" ? "all" : Number(v);
+    runWriter().catch(function (e) { view('<h2>Something went wrong</h2><p class="err">' + esc(e.message || e) + '</p><p>Reload AO3 and tap the bookmark again. If it keeps happening, email hello@yansquared.com.</p>'); });
+  };
   root.getElementById("start").onclick = function () {
     var v = root.getElementById("yr").value;
     mode = v === "all" ? "all" : "year"; year = v === "all" ? "all" : Number(v);
@@ -68,8 +77,9 @@
     run().catch(function (e) { view('<h2>Something went wrong</h2><p class="err">' + esc(e.message || e) + '</p><p>Reload AO3 and tap the bookmark again. If it keeps happening, email hello@yansquared.com.</p>'); });
   };
 
+  var progTitle = "Reading your History…";
   function progress(text, frac, extra) {
-    view('<h2>Reading your History…</h2><div class="bar"><i style="width:' + Math.round(Math.min(1, frac) * 100) + '%"></i></div><p>' + text + '</p>' +
+    view('<h2>' + progTitle + '</h2><div class="bar"><i style="width:' + Math.round(Math.min(1, frac) * 100) + '%"></i></div><p>' + text + '</p>' +
       (extra || "") + '<button class="go alt" id="halt">Stop and use what\'s loaded</button>');
     var h = root.getElementById("halt"); if (h) h.onclick = function () { stop = true; };
   }
@@ -80,7 +90,7 @@
       return fetch(url, { credentials: "same-origin", headers: { "Accept": "text/html" } }).then(function (r) {
         return r.text().then(function (t) { return { r: r, t: t }; });
       }).then(function (x) {
-        var limited = x.r.status === 429 || x.r.status === 503 || (/Retry later/i.test(x.t) && !/li class="[^"]*reading/.test(x.t));
+        var limited = x.r.status === 429 || x.r.status === 503 || (/Retry later/i.test(x.t) && !/li class="[^"]*(reading|work blurb)|dl class="statistics/.test(x.t));
         if (limited) {
           if (++tries > 6) throw new Error("AO3 is asking us to slow down. Wait a few minutes, then try again.");
           var wait = Math.min(180, parseInt(x.r.headers.get("Retry-After") || "", 10) || 30 * tries);
@@ -138,6 +148,68 @@
         items = window.FW.merge([items, m]);
       });
     }).then(finish);
+  }
+
+  // ── Writer's Edition: your Statistics page, then your works list for tags (optional, capped) ──
+  function runWriter() {
+    progTitle = "Reading your Statistics…";
+    var u = "/users/" + encodeURIComponent(user);
+    return loadCore().then(function () {
+      if (!window.FW.parseStatsDoc) throw new Error("FicWrapped is updating. Reload AO3 and try again in a minute.");
+      progress("Statistics page", 0.05);
+      return fetchPage(u + "/stats?flat_view=true" + (year === "all" ? "" : "&year=" + year), "Statistics page", 0.05);
+    }).then(function (doc) {
+      if (!doc) return;
+      if (doc.querySelector("#new_user, form#loginform, #login") && !doc.querySelector("dl.statistics")) throw new Error("AO3 logged you out. Log in again and tap the bookmark.");
+      var sp = window.FW.parseStatsDoc(doc);
+      if (sp.noStats) { view('<h2>No works yet</h2><p>AO3\'s Statistics page says you haven\'t posted any works, so there\'s nothing for a Writer\'s Edition yet. Close this box and use Read my History for your reading year.</p>'); return; }
+      var want = year === "all" ? "All Years" : String(year);
+      if (sp.current !== want) {
+        var ys = sp.years.filter(function (y) { return /^\d{4}$/.test(y); }).reverse();
+        view('<h2>Nothing posted in ' + esc(want) + '</h2><p>AO3 has no chapters from you dated ' + esc(want) + '.' + (ys.length ? ' Pick a year you did post in:' : '') + '</p>' +
+          ys.map(function (y) { return '<button class="go alt" data-y="' + esc(y) + '">' + esc(y) + '</button>'; }).join("") + '<button class="go alt" data-y="all">All time</button>');
+        Array.prototype.forEach.call(root.querySelectorAll("button[data-y]"), function (b) {
+          b.onclick = function () { year = b.getAttribute("data-y") === "all" ? "all" : Number(b.getAttribute("data-y")); stop = false; runWriter().catch(function (e) { view('<h2>Something went wrong</h2><p class="err">' + esc(e.message || e) + '</p>'); }); };
+        });
+        return;
+      }
+      if (!sp.works.length) throw new Error("FicWrapped couldn't read your Statistics page. AO3 may have changed it. Please email hello@yansquared.com.");
+      var cutoff = year === "all" ? null : year + "-01-01", page = 1, works = [], complete = false, MAX = 25;
+      function next() {
+        if (stop) return Promise.resolve();
+        progTitle = "Reading your works list…";
+        var frac = 0.1 + 0.9 * Math.min(1, works.length / sp.works.length);
+        progress("Works page " + page + " · " + works.length + " works so far", frac);
+        return sleep(1100).then(function () { return fetchPage(u + "/works?page=" + page, "Works page " + page, frac); }).then(function (wd) {
+          if (!wd) return;
+          var p = window.FW.parseWorksDoc(wd);
+          works = works.concat(p.items);
+          var older = cutoff && p.items.length && p.items.every(function (it) { return it.upd && it.upd < cutoff; });
+          if (!p.items.length) return; // not a works page we can read: leave the list marked incomplete
+          if (!p.next || older) { complete = true; return; }
+          if (++page > MAX || stop) return;
+          return next();
+        });
+      }
+      // the works list only adds tags, ratings and status: if it fails, keep the Statistics numbers
+      return next().catch(function () {}).then(function () {
+        stop = false;
+        finishWriter({ v: 1, kind: "writer", user: user, year: year, at: new Date().toISOString(), stats: sp, works: works, listComplete: complete });
+      });
+    });
+  }
+
+  function finishWriter(p) {
+    done = true; payload = p;
+    var n = p.stats.works.length, words = p.stats.works.reduce(function (s, w) { return s + (w.w || 0); }, 0);
+    view('<h2>Done: ' + n + ' work' + (n === 1 ? "" : "s") + (year === "all" ? "" : " in " + year) + '</h2><p>' + words.toLocaleString("en-US") + ' words. Open your Writer\'s Edition in a new tab, and keep this tab open until it loads. You can leave works off the cards there, such as anonymous gifts.</p>' +
+      '<button class="go" id="open">Open my Wrapped</button><button class="go alt" id="dl">Save data file</button><p><small>If the new tab can\'t get your data, use "Save data file" and drop the file onto FicWrapped.</small></p>');
+    root.getElementById("open").onclick = function () { window.open(SITE + "#from-ao3", "_blank"); };
+    root.getElementById("dl").onclick = function () {
+      var blob = new Blob([JSON.stringify(payload)], { type: "application/json" });
+      var a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "ficwrapped-writer-" + user + "-" + year + ".json";
+      document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+    };
   }
 
   var payload = null;

@@ -98,4 +98,51 @@ assert.ok(csv.includes("https://archiveofourown.org/works/101"));
 assert.ok(csv.includes('"Zagreus/Thanatos (Hades)"') === false && csv.includes("Zagreus/Thanatos (Hades)"));
 assert.ok(FW.validItems(r.items));
 assert.ok(!FW.validItems([{ t: 3 }]));
+
+// ── Writer's Edition: Statistics page ──
+const { statsPage, noStatsPage, worksPage, WSAMPLE } = require("./stats-fixture.js");
+const sp = FW.parseStatsDoc(parseHTML(statsPage(WSAMPLE)).document);
+assert.strictEqual(sp.current, "2026");
+assert.deepStrictEqual(sp.years, ["All Years", "2025", "2026"]);
+assert.deepStrictEqual(sp.totals, { words: 56300, hits: 20690, kudos: 2340, comments: 349, bookmarks: 462, subs: 260, userSubs: 12 });
+assert.strictEqual(sp.works.length, 3);
+assert.deepStrictEqual(sp.works[0], { id: 201, t: "Lanterns Over the Lake", fs: "Hades (Video Game)", fg: [], w: 52000, h: 18400, k: 1900, cm: 310, b: 420, sub: 260 });
+assert.strictEqual(sp.works[1].sub, 0); // AO3 leaves the subscriptions pair out when it's 0
+assert.strictEqual(sp.works[2].t, "Yuletide Treat <3");
+// fandom view repeats multi-fandom works; they must be counted once
+const spF = FW.parseStatsDoc(parseHTML(statsPage(WSAMPLE, { flat: false })).document);
+assert.strictEqual(spF.works.length, 3);
+assert.deepStrictEqual(spF.works.find(w => w.id === 202).fg.sort(), ["Greek and Roman Mythology", "Hades (Video Game)"]);
+// AO3 falls back to All Years when nothing was posted in the asked year
+assert.strictEqual(FW.parseStatsDoc(parseHTML(statsPage(WSAMPLE, { current: "All Years" })).document).current, "All Years");
+const ns = FW.parseStatsDoc(parseHTML(noStatsPage()).document);
+assert.ok(ns.noStats); assert.strictEqual(ns.works.length, 0);
+
+// works list
+const wl = FW.parseWorksDoc(parseHTML(worksPage([
+  { ...SAMPLE[1], id: 201, t: "Lanterns Over the Lake", a: ["me"], f: ["Hades (Video Game)"], upd: "20 Nov 2026" },
+  { ...SAMPLE[2], id: 202, t: "A Small Kindness", a: ["me"], anon: 0, f: ["Hades (Video Game)", "Greek and Roman Mythology"], upd: "3 Feb 2026" }], { pageNo: 1, last: 2 })).document);
+assert.strictEqual(wl.items.length, 2); assert.strictEqual(wl.next, true);
+assert.deepStrictEqual([wl.items[0].id, wl.items[0].upd, wl.items[0].rt, wl.items[0].done, wl.items[0].lv], [201, "2026-11-20", "Explicit", 0, undefined]);
+assert.deepStrictEqual(wl.items[0].r, ["Zagreus/Thanatos (Hades)"]);
+
+// writer stats
+const ws = FW.computeWriterStats({ stats: sp, works: wl.items, year: 2026 });
+assert.strictEqual(ws.kind, "writer");
+assert.deepStrictEqual([ws.works, ws.words, ws.hits, ws.kudos, ws.comments, ws.bookmarks, ws.subs, ws.userSubs, ws.matched], [3, 56300, 20690, 2340, 349, 462, 260, 12, 2]);
+assert.strictEqual(ws.topHits.id, 201); assert.strictEqual(ws.biggest.id, 201);
+assert.strictEqual(ws.loved.id, 202); // 410/2200 beats 1900/18400; 203 has under 100 hits
+assert.strictEqual(ws.kph, 11.3); // 2340 / 20690
+assert.strictEqual(ws.fandoms[0].name, "Hades (Video Game)"); assert.strictEqual(ws.fandoms[0].n, 2);
+assert.ok(ws.fandoms.some(f => f.name === "Good Omens (TV)")); // unmatched work falls back to the Stats page's fandom string
+assert.deepStrictEqual(ws.ships.map(s => s.name), ["Zagreus/Thanatos (Hades)"]);
+assert.strictEqual(ws.ratings.find(r => r.name === "Explicit").n, 1);
+assert.ok(ws.type && ws.type.name && ws.type.line);
+// hiding a work (e.g. an anonymous gift) takes it out of every number
+const wh = FW.computeWriterStats({ stats: sp, works: wl.items, year: 2026 }, [203]);
+assert.deepStrictEqual([wh.works, wh.words, wh.hidden], [2, 55100, 1]);
+assert.ok(!wh.fandoms.some(f => f.name === "Good Omens (TV)"));
+assert.ok(FW.validWriter({ kind: "writer", stats: sp, works: wl.items }));
+assert.ok(!FW.validWriter({ kind: "writer", stats: { works: [{ t: 1 }] } }));
+assert.ok(!FW.validWriter({ v: 1, items: [] }));
 console.log("core tests passed");
