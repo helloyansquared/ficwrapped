@@ -49,11 +49,13 @@ TOOLS = [
     ("ao3wrapped (teresachenec)", "https://github.com/teresachenec/ao3wrapped", "You type your AO3 username and password into the Python script", "Your own computer (Python)", "Not stated", "Free (public code)", "GitHub README"),
     ("ao3-wrapped (twitchy-ears)", "https://github.com/twitchy-ears/ao3-wrapped", "Asks for your AO3 username and password, then scans History", "Your own computer (Python script, Windows or Linux app)", "Not stated", "Free (public code, GPL-3.0)", "GitHub README"),
     ("Colab notebook (nyxbda)", "https://any-other-fandom-blog.tumblr.com/post/738316878158692352/for-those-who-are-not-as-familiar-with-python-and", "AO3 username and password by default; the author also describes an extension route", "Google Colab, or your own computer", "Not stated", "Not stated", "Author's Tumblr post"),
-    ("AO3 Wrapped 2025 Colab (lynx-laurel)", "https://www.reddit.com/r/AO3/comments/1pd48sl/ao3_wrapped_2025/", "You paste cookie values copied from your logged-in AO3 page, so it reads History as you", "Google Colab", "Not stated", "Not stated", "Author's Reddit post (December 2025)"),
+    ("AO3 Wrapped 2025 Colab (lynx-laurel)", "https://www.reddit.com/r/AO3/comments/1pd48sl/ao3_wrapped_2025/", "You paste cookie values copied from your logged-in AO3 page, so it reads History as you", "Google Colab", "No: the notebook says you need a computer", "Not stated", "Author's Reddit post (December 2025) and the notebook, which on 29 November 2026 said at the top that the script no longer works because it seems Cloudflare has blocked Colab's IP address"),
     ("AO3-Wrapped notebook (anulomufa)", "https://github.com/anulomufa/AO3-Wrapped", "You run a Login cell to sign in to AO3; the method isn't described", "Google Colab or Jupyter", "Not stated", "Free (public code)", "GitHub README"),
     ("AO3 Wrapped (ao3wrapped.vercel.app)", "https://ao3wrapped.vercel.app/", "Chrome extension; the site and its Chrome Web Store listing say no AO3 username or password is needed", "Your browser, according to the site", "No: the site says desktop Chrome only", "Not stated", "Its own home page and its Chrome Web Store listing (version 0.1.1, updated 13 April 2026), checked 29 November 2026"),
     ("AO3-wrapped Firefox add-on (Ariadne)", "https://addons.mozilla.org/en-US/firefox/addon/ao3-wrapped/", "Firefox extension with access to archiveofourown.org; marked beta", "Your browser", "Listed for Firefox for Android", "Not stated", "Mozilla add-ons listing"),
     ("AO3+ Firefox add-on (Gita)", "https://addons.mozilla.org/en-US/firefox/addon/ao3-plus/", "Firefox extension; includes a yearly stats page called AO3 Wrapped", "Your browser", "Listed for Firefox for Android", "Not stated", "Mozilla add-ons listing"),
+    ("AO3 Wrapped (LifeSim)", "https://lifesim.com/ao3-wrapped", "You paste your AO3 History pages, or open saved History pages (.html); the page says it never asks for your AO3 password", "Your device; the page says nothing is sent to a server", "Yes: the page gives phone copy-and-paste steps", "Free, according to the page", "Its own page, checked 29 November 2026 (the site sent us to its French version)"),
+    ("ao3-wrapped-spreadsheet (SpaceOddish)", "https://github.com/SpaceOddish/ao3-wrapped-spreadsheet", "Doesn't use History: it counts your AO3 Bookmarks, which a separate bookmarklet downloads as a CSV that you paste into the sheet", "Google Sheets", "Not stated", "Free (public spreadsheet, MIT licence)", "GitHub README, checked 29 November 2026"),
     ("FicWrapped (this site)", "https://ficwrapped.yansquared.com/", "Bookmark on your logged-in AO3 tab, or paste History pages; never asks for a password", "Your own browser", "Yes: Safari or Chrome bookmark, or paste", "Free; optional $3.99 Supporter Pack", "This site"),
 ]
 
@@ -77,9 +79,9 @@ QA = {
     "password": ("Does FicWrapped need my AO3 password?",
         "No. You log in to AO3 yourself, on AO3, as usual. The bookmark runs in that AO3 tab, reads only your History pages and passes the list to the FicWrapped tab you open. It never sees your password or cookies, and nothing is uploaded to a server."),
     "tools": ("What AO3 Wrapped tools are there?",
-        "None are official; all are fan-made. On 26 November 2026 we found a website that logs in for you (BotHermione Wrapped), Python scripts you run yourself (teresachenec's ao3wrapped and twitchy-ears' ao3-wrapped), Colab notebooks (lynx-laurel's AO3 Wrapped 2025, nyxbda's and anulomufa's), browser extensions (ao3wrapped.vercel.app for Chrome, and the AO3-wrapped and AO3+ add-ons for Firefox) and FicWrapped, which uses a bookmark or pasted History pages. The table on our AO3 Wrapped without a password page lists what each one says about passwords, where it runs and phones."),
+        "None are official; all are fan-made. On 26 November 2026 we found a website that logs in for you (BotHermione Wrapped), Python scripts you run yourself (teresachenec's ao3wrapped and twitchy-ears' ao3-wrapped), Colab notebooks (lynx-laurel's AO3 Wrapped 2025, nyxbda's and anulomufa's), browser extensions (ao3wrapped.vercel.app for Chrome, and the AO3-wrapped and AO3+ add-ons for Firefox) and FicWrapped, which uses a bookmark or pasted History pages. On 29 November 2026 we added LifeSim's AO3 Wrapped, which reads History pages you paste, and SpaceOddish's spreadsheet, which counts your Bookmarks instead of your History; lynx-laurel's notebook now says it no longer works. The table on our AO3 Wrapped without a password page lists what each one says about passwords, where it runs and phones."),
     "whichpass": ("Which AO3 Wrapped tools ask for my AO3 password?",
-        "Going by their own pages on 26 November 2026: BotHermione Wrapped, teresachenec's ao3wrapped, twitchy-ears' ao3-wrapped and the default mode of nyxbda's Colab notebook ask for your AO3 username and password, and lynx-laurel's AO3 Wrapped 2025 notebook asks for cookie values from your logged-in AO3 page, which lets it read your account as you. The ao3wrapped.vercel.app Chrome extension says it needs neither, and FicWrapped never asks for a password. The two Firefox add-on listings don't say either way, and anulomufa's notebook has a login step whose method isn't described. We haven't tested or audited these tools."),
+        "Going by their own pages on 26 November 2026: BotHermione Wrapped, teresachenec's ao3wrapped, twitchy-ears' ao3-wrapped and the default mode of nyxbda's Colab notebook ask for your AO3 username and password, and lynx-laurel's AO3 Wrapped 2025 notebook asks for cookie values from your logged-in AO3 page, which lets it read your account as you (on 29 November 2026 the notebook said it no longer works). The ao3wrapped.vercel.app Chrome extension says it needs neither, LifeSim's AO3 Wrapped (checked 29 November 2026) says it never asks for your password, and FicWrapped never asks for a password. The two Firefox add-on listings don't say either way, and anulomufa's notebook has a login step whose method isn't described. We haven't tested or audited these tools."),
     "nopass": ("Is there an AO3 Wrapped that doesn't need my password?",
         "Yes. Tools that run in your own logged-in browser, like bookmarklets and some extensions, or that read History pages you paste, never receive your AO3 password. FicWrapped works both ways. Websites, scripts and most Colab notebooks that log in for you do need it."),
     "phone": ("Can I make my AO3 Wrapped on my phone?",
@@ -198,7 +200,7 @@ PAGES = [
 <p>AO3 hides your History behind your login, so every AO3 Wrapped tool has to get at it somehow. These are the ways they do it.</p>
 {METHODS}
 <h2 id="tools">AO3 Wrapped tools, named</h2>
-<p>Here are the AO3 Wrapped tools we could find and load on 26 November 2026, with what each one says about itself on its own page, repository or store listing. Where a page doesn't say something, the cell reads “Not stated” instead of a guess, and we haven't tested or audited any of them. Fan tools change and disappear often, so check a tool's own page before you use it.</p>
+<p>Here are the AO3 Wrapped tools we could find and load, first listed on 26 November 2026, with what each one says about itself on its own page, repository or store listing. Rows we rechecked or added later say when. Where a page doesn't say something, the cell reads “Not stated” instead of a guess, and we haven't tested or audited any of them. Fan tools change and disappear often, so check a tool's own page before you use it.</p>
 {TOOLS}
 <p class="src">FicWrapped is our own tool; every other row comes from that tool's own page. None of these tools, including FicWrapped, is made by or affiliated with AO3 or the Organization for Transformative Works. Spotted a mistake or a tool we missed? Email hello@yansquared.com.</p>
 <h2>How to tell whether a tool wants your login</h2>
@@ -216,7 +218,7 @@ PAGES = [
     },
     {
         "slug": "ao3-wrapped-2025",
-        "updated": "2026-11-27",
+        "updated": "2026-11-29",
         "cta": "Make my 2026 Wrapped",
         "crumb": "AO3 Wrapped 2025",
         "title": "AO3 Wrapped 2025: Can You Still Get Last Year? | FicWrapped",
@@ -228,6 +230,8 @@ PAGES = [
 <p>AO3 History has one line per work with the <i>last</i> time you visited it and a visit count. It doesn't keep a list of every visit. So:</p>
 <ul><li>You read a fic in June 2025 and never opened it again: it counts for 2025.</li><li>You read a fic in June 2025 and reopened it in March 2026: it now counts only for 2026.</li><li>You deleted it from your History, or cleared your History: it's gone from both years.</li></ul>
 <p>The more you reread, the more of your 2025 has moved into 2026.</p>
+<h2>Last year's AO3 Wrapped notebook</h2>
+<p>In December 2025, lynx-laurel shared an AO3 Wrapped 2025 notebook for Google Colab in an <a href="https://www.reddit.com/r/AO3/comments/1pd48sl/ao3_wrapped_2025/" rel="nofollow noopener">r/AO3 post</a>. On 29 November 2026 the notebook said at the top that the script no longer works because it seems Cloudflare has blocked Colab's IP address, and that its author is working on another version. FicWrapped doesn't run on Colab: its bookmark reads your History in your own logged-in AO3 tab. Other options are in the <a href="/ao3-wrapped-without-password/#tools">list of AO3 Wrapped tools</a>.</p>
 <h2>How to make it</h2>
 <ol>
 <li>Add the bookmark from <a href="/">the home page</a> and open AO3 while logged in.</li>
