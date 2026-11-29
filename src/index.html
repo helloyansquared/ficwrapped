@@ -355,6 +355,11 @@ const fontsLoad = () => _fonts || (_fonts = Promise.all(['800 40px "Bricolage Gr
 // bookmarklet
 $("bm").setAttribute("href", BOOKMARKLET);
 const touch = matchMedia("(pointer:coarse)").matches;
+// Setup funnel: how far people get before the bookmark or paste (only the step and phone/computer, nothing else).
+const dev = touch ? (/iPhone|iPad|Macintosh/.test(navigator.userAgent) ? "ios" : "android") : "desktop";
+const setup = what => { if (window.Found && Found.step) Found.step("setup", what + "-" + dev); };
+document.addEventListener("DOMContentLoaded", () => { if (window.Found && Found.step && !/archiveofourown\.org/.test(document.referrer)) Found.step("dev", dev); }); // found.js is deferred
+$("bm").addEventListener("dragstart", () => setup("drag"));
 // On a phone the button can't be dragged anywhere, so it leads to the steps instead: the ones for this phone are already open,
 // and the Copy button sits inside step 1 of whichever steps are open (below both when both are closed, as on a computer).
 const phoneBoxes = Array.from(document.querySelectorAll("#phone details"));
@@ -369,12 +374,13 @@ if (touch) {
   myPhone.open = true; placeCopy(myPhone);
 }
 $("bm").addEventListener("click", e => {
-  e.preventDefault(); $("copyMsg").textContent = "";
+  e.preventDefault(); $("copyMsg").textContent = ""; setup("bm");
   if (!touch) { location.hash = "how"; return; }
   phoneBoxes.forEach(d => { d.open = d === myPhone; }); placeCopy(myPhone);
   if (location.hash === "#phone") $("phone").scrollIntoView(); else location.hash = "phone"; // setting the same hash again wouldn't scroll
 });
 $("copyCode").onclick = async () => {
+  setup("copy");
   try { await navigator.clipboard.writeText(BOOKMARKLET); $("copyMsg").textContent = $("copyRow").closest("details") ? "Copied. Carry on with step 2." : "Copied. Now follow the steps for your phone."; }
   catch (e) { prompt("Copy this bookmark code:", BOOKMARKLET); }
 };
@@ -566,11 +572,12 @@ $("paste").addEventListener("paste", e => {
   const html = e.clipboardData.getData("text/html"), txt = e.clipboardData.getData("text/plain");
   let items = html ? parseHTMLString(html) : [];
   if (!items.length) items = FW.parseText(txt);
-  addItems(items, "paste");
+  addItems(items, "paste"); if (items.length) setup("paste");
   $("paste").textContent = "";
 });
 $("paste").addEventListener("input", () => { const t = $("paste").innerText; if (t.length > 40) { addItems(FW.parseText(t)); $("paste").textContent = ""; } });
 async function handleFiles(fileList) {
+  if (fileList.length) setup("file");
   for (const f of fileList) {
     const t = await f.text();
     if (/\.json$/i.test(f.name) || /^\s*\{/.test(t)) { try { const p = JSON.parse(t); setData(p, "file"); return; } catch (e) { status("That JSON file couldn't be read.", true); return; } }
