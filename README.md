@@ -69,6 +69,7 @@ The Wrapped is free. An optional $3.99 Supporter Pack (Dodo Payments; the licens
 python3 build.py https://ficwrapped.yansquared.com/ pdt_PRODUCTID   # writes public/
 node test/core.test.js                                          # parser + stats
 NODE_PATH=$(npm root -g) node test/e2e.js                       # bookmarklet against a mocked AO3 (Playwright)
+node test/collector.cdp.mjs                                     # real c.js + core.js on a mocked AO3 in headless Chrome, no Playwright (reader, Writer's Edition, year fallback)
 ```
 
 Copy, FAQ and guide pages live in `src/content.py`. Cloudflare Pages: no build command, output directory `public`. MIT license.
