@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         AO3 Wrapped by FicWrapped (no password)
 // @namespace    https://ficwrapped.yansquared.com/
-// @version      1.1.202611291
+// @version      1.1.202611292
 // @description  Make a Spotify-Wrapped-style year in review of your AO3 reading. Reads your own History pages in this tab, never asks for your password, and opens your cards on FicWrapped.
 // @author       yesyanyan (YanSquared)
 // @license      MIT
@@ -104,6 +104,22 @@
     const next = !!(pag && (pag.querySelector('a[rel="next"]') || Array.from(pag.querySelectorAll("li.next a")).length));
     const greet = doc.querySelector('#greeting a[href^="/users/"]');
     return { items, next, last, loggedIn: !!greet || !!doc.querySelector("li.reading") };
+  }
+
+  // Which page did AO3 answer with? The collector asks for History, works-list and Statistics pages, but AO3 can
+  // answer 200 with its login page (the session ended), an error or maintenance page, or a bare "Retry later".
+  // Decided from the parsed elements the parsers above and below read, never from how the HTML is written or from
+  // words inside a fic's title or summary: a page with History entries, works or Statistics on it is that page.
+  // Returns "history" | "works" | "stats" | "login" | "limited" | "unknown".
+  function pageKind(doc) {
+    if (doc.querySelector("li.reading")) return "history";
+    if (doc.querySelector("dl.statistics, ul.statistics.index")) return "stats";
+    if (doc.querySelector("li.work.blurb, li.blurb[id^='work_']")) return "works";
+    if (!doc.querySelector('#greeting a[href^="/users/"]') && doc.querySelector("#new_user, #loginform, #login")) return "login";
+    if (doc.querySelector("#main.readings-index, ol.reading.index")) return "history"; // a History page with nothing on it
+    if (doc.querySelector("#main.works-index")) return "works"; // a works list with nothing on it
+    if (/Retry later/i.test((doc.body && doc.body.textContent) || "")) return "limited";
+    return "unknown";
   }
 
   // Plain text copied from a History page (phones, or browsers that drop HTML on paste).
@@ -339,12 +355,14 @@
     const cats = count(matched.flatMap(w => w.m.cat || []));
     const by = k => rows.slice().sort((a, b) => (b[k] || 0) - (a[k] || 0) || (b.h || 0) - (a.h || 0))[0] || null;
     const loved = rows.filter(w => w.h >= 100 && w.k).sort((a, b) => b.k / b.h - a.k / a.h)[0] || null;
+    // the poster's "Most-read works" panel: up to five works with at least one hit, most hits first (all-time, like every hit count here)
+    const topWorks = rows.filter(w => w.h > 0).sort((a, b) => b.h - a.h).slice(0, 5).map(w => ({ id: w.id, name: w.t, n: w.h }));
     const st = {
       kind: "writer", year: data.year, works: rows.length, words, hits, kudos,
       comments: sum("cm"), bookmarks: sum("b"), subs: sum("sub"), userSubs: (data.stats.totals || {}).userSubs || 0,
       fandoms, ships, chars, tags, ratings, cats, matched: matched.length,
       wips: matched.filter(w => !w.m.done).length, oneshots: matched.filter(w => w.m.cht === 1).length,
-      topHits: by("h"), topKudos: by("k"), biggest: by("w"), loved,
+      topHits: by("h"), topKudos: by("k"), biggest: by("w"), loved, topWorks,
       kph: hits ? Math.round(kudos / hits * 1000) / 10 : 0,
       avgWords: rows.length ? Math.round(words / rows.length) : 0,
       novels: Math.round(words / 90000 * 10) / 10,
@@ -373,8 +391,18 @@
       p.stats.works.every(w => w && typeof w.t === "string" && typeof w.id === "number") && (!p.works || Array.isArray(p.works)));
   }
 
-  return { parseDate, parseViewed, parseLi, parseReadingsDoc, parseText, merge, computeStats, personality, toCSV, validItems, shortFandom, clean, num,
-    parseStatsDoc, parseWorksDoc, computeWriterStats, writerType, validWriter };
+  // The caption that goes with a shared card: one line with the site's address, then suggested tags on the next line.
+  // caption(2026) -> "my ao3 wrapped 2026 ✦ made with ficwrapped.yansquared.com (no password)\n#ao3 wrapped #ao3 wrapped 2026"
+  function caption(year, writer, site) {
+    const host = String(site || "ficwrapped.yansquared.com").replace(/^https?:\/\//, "").replace(/\/+$/, "");
+    const all = year === "all" || !year;
+    const what = (all ? "my all-time ao3 wrapped" : `my ao3 wrapped ${year}`) + (writer ? ": writer's edition" : "");
+    const tags = ["#ao3 wrapped"].concat(all ? [] : [`#ao3 wrapped ${year}`], writer ? ["#ao3 writer's edition"] : []);
+    return `${what} ✦ made with ${host} (no password)\n${tags.join(" ")}`;
+  }
+
+  return { parseDate, parseViewed, parseLi, parseReadingsDoc, pageKind, parseText, merge, computeStats, personality, toCSV, validItems, shortFandom, clean, num,
+    parseStatsDoc, parseWorksDoc, computeWriterStats, writerType, validWriter, caption };
 });
 
 
@@ -418,10 +446,10 @@ function ficwrappedStart() {
   function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
 
   function loadCore() {
-    if (window.FW && window.FW.parseReadingsDoc && window.FW.parseStatsDoc) return Promise.resolve();
+    if (window.FW && window.FW.parseReadingsDoc && window.FW.parseStatsDoc && window.FW.pageKind) return Promise.resolve();
     return new Promise(function (res, rej) {
       var s = document.createElement("script");
-      s.src = SITE + "core.js?v=419e7627";
+      s.src = SITE + "core.js?v=7c7163e9";
       s.onload = res; s.onerror = function () { rej(new Error("core")); };
       document.head.appendChild(s);
     });
@@ -448,14 +476,35 @@ function ficwrappedStart() {
   root.getElementById("writer").onclick = function () {
     var v = root.getElementById("yr").value;
     year = v === "all" ? "all" : Number(v);
-    runWriter().catch(function (e) { view('<h2>Something went wrong</h2><p class="err">' + esc(e.message || e) + '</p><p>Reload AO3 and click "Make my AO3 Wrapped" again. If it keeps happening, email hello@yansquared.com.</p>'); });
+    runWriter().catch(oops);
   };
   root.getElementById("start").onclick = function () {
     var v = root.getElementById("yr").value;
     mode = v === "all" ? "all" : "year"; year = v === "all" ? "all" : Number(v);
     withMfl = root.getElementById("mfl").checked;
-    run().catch(function (e) { view('<h2>Something went wrong</h2><p class="err">' + esc(e.message || e) + '</p><p>Reload AO3 and click "Make my AO3 Wrapped" again. If it keeps happening, email hello@yansquared.com.</p>'); });
+    run().catch(oops);
   };
+  function oops(e) { view('<h2>Something went wrong</h2><p class="err">' + esc(e.message || e) + '</p><p>Reload AO3 and click "Make my AO3 Wrapped" again. If it keeps happening, email hello@yansquared.com.</p>'); }
+
+  // A page failed (connection, AO3 error, logged out, not the page we asked for). What's loaded is kept: say where it
+  // stopped and why, and let the user try that page again or carry on. Resolves true for "try again", false for "use
+  // what's loaded". have: what is loaded so far, as a sentence; "" if nothing is, and then retrying is the only choice.
+  var partial = "", LOGGED_OUT = "AO3 logged you out. Log in to AO3 again in another tab, then try again.";
+  function ask(where, e, have) {
+    return new Promise(function (res) {
+      view('<h2>Stopped at ' + where + '</h2><p class="err">' + esc((e && e.message) || e) + '</p>' +
+        (e && e.pref ? '<p>If History is switched off, turn it on in <a href="/users/' + encodeURIComponent(user) + '/preferences" style="color:#5b3cff">Preferences</a> → "Turn on History".</p>' : '') +
+        '<p>' + (have ? have + ' Try this page again, or carry on with what\'s loaded.' : 'Nothing was read yet.') + '</p>' +
+        '<button class="go" id="again">Try again</button>' + (have ? '<button class="go alt" id="use">Use what\'s loaded</button>' : ''));
+      root.getElementById("again").onclick = function () { res(true); };
+      var u = root.getElementById("use"); if (u) u.onclick = function () { partial = "Stopped at " + where + "."; res(false); };
+    });
+  }
+  // Stopped by hand before any page was read: that is not an empty History.
+  function nothing(again) {
+    view('<h2>Stopped</h2><p>Nothing was read yet.</p><button class="go" id="again">Try again</button>');
+    root.getElementById("again").onclick = function () { stop = false; again().catch(oops); };
+  }
 
   var progTitle = "Reading your History…";
   function progress(text, frac, extra) {
@@ -469,8 +518,13 @@ function ficwrappedStart() {
     function attempt() {
       return fetch(url, { credentials: "same-origin", headers: { "Accept": "text/html" } }).then(function (r) {
         return r.text().then(function (t) { return { r: r, t: t }; });
+      }).catch(function () {
+        throw new Error("The connection to AO3 dropped.");
       }).then(function (x) {
-        var limited = x.r.status === 429 || x.r.status === 503 || (/Retry later/i.test(x.t) && !/li class="[^"]*(reading|work blurb)|dl class="statistics/.test(x.t));
+        var doc = new DOMParser().parseFromString(x.t, "text/html");
+        // AO3's rate limit is a 429, or a bare "Retry later" body. A page with History entries, works or Statistics
+        // on it is never that, whatever its titles and summaries say (FW.pageKind looks at the parsed page).
+        var limited = x.r.status === 429 || x.r.status === 503 || window.FW.pageKind(doc) === "limited";
         if (limited) {
           if (++tries > 6) throw new Error("AO3 is asking us to slow down. Wait a few minutes, then try again.");
           var wait = Math.min(180, parseInt(x.r.headers.get("Retry-After") || "", 10) || 30 * tries);
@@ -483,14 +537,15 @@ function ficwrappedStart() {
             }, 1000);
           });
         }
-        if (!x.r.ok) throw new Error("AO3 answered " + x.r.status + " for " + url);
-        return new DOMParser().parseFromString(x.t, "text/html");
+        if (!x.r.ok) throw new Error("AO3 answered with an error (" + x.r.status + ").");
+        return doc;
       });
     }
     return attempt();
   }
 
-  function collect(show, cutoff, label) {
+  // before: how many fics were already loaded before this list (History, when this is Marked for Later)
+  function collect(show, cutoff, label, before) {
     var base = "/users/" + encodeURIComponent(user) + "/readings" + (show ? "?show=" + show + "&" : "?");
     var page = 1, last = 1, out = [];
     function next() {
@@ -499,31 +554,45 @@ function ficwrappedStart() {
       progress(label + " page " + page + (last > 1 ? " of " + last : "") + " · " + out.length + " fics so far", frac);
       return fetchPage(base + "page=" + page, label + " page " + page, frac).then(function (doc) {
         if (!doc) return out;
-        var p = window.FW.parseReadingsDoc(doc);
-        if (page === 1 && !p.items.length) {
-          if (doc.querySelector("#new_user, form#loginform, #login")) throw new Error("AO3 logged you out. Log in again and click “Make my AO3 Wrapped”.");
-          return out;
+        var kind = window.FW.pageKind(doc);
+        if (kind !== "history") {
+          // a page that isn't History (login, maintenance, a redirect) is an error, not the end of the list or an empty History
+          var e = new Error(kind === "login" ? LOGGED_OUT : "AO3 showed a different page instead of your History. It may be busy.");
+          e.pref = page === 1 && !show && kind !== "login"; // AO3 sends you elsewhere when History is switched off
+          throw e;
         }
+        var p = window.FW.parseReadingsDoc(doc);
+        read++;
+        if (page === 1 && !p.items.length) return out;
         last = Math.max(last, p.last);
         out = out.concat(p.items);
         var older = cutoff && p.items.length && p.items.every(function (it) { return it.lv && it.lv < cutoff; });
         if (!p.next || older || stop) return out;
         page++;
         return sleep(1100).then(next);
+      }).catch(function (e) {
+        var n = before + out.length;
+        return ask(label + " page " + page + (last > 1 ? " of " + last : ""), e, n ? n + " fic" + (n === 1 ? " is" : "s are") + " loaded." : "").then(function (again) {
+          if (again) return next();
+          stop = true; // same as "Stop and use what's loaded"
+          return out;
+        });
       });
     }
     return next();
   }
 
+  var read = 0; // History pages read so far
   function run() {
+    items = []; read = 0; partial = "";
     return loadCore().then(function () {
       var cutoff = mode === "year" ? year + "-01-01" : null;
-      return collect("", cutoff, "History");
+      return collect("", cutoff, "History", 0);
     }).then(function (hist) {
       items = hist;
       if (!withMfl || stop) return;
       stop = false;
-      return sleep(1100).then(function () { return collect("to-read", null, "Marked for Later"); }).then(function (m) {
+      return sleep(1100).then(function () { return collect("to-read", null, "Marked for Later", items.length); }).then(function (m) {
         m.forEach(function (it) { it.mfl = 1; });
         items = window.FW.merge([items, m]);
       });
@@ -533,15 +602,25 @@ function ficwrappedStart() {
   // ── Writer's Edition: your Statistics page, then your works list for tags (optional, capped) ──
   function runWriter() {
     progTitle = "Reading your Statistics…";
+    partial = "";
     var u = "/users/" + encodeURIComponent(user);
+    // null if stopped by hand; if the page fails or isn't the Statistics page, nothing is loaded yet, so the only choice is to try again
+    function stats() {
+      progress("Statistics page", 0.05);
+      return fetchPage(u + "/stats?flat_view=true" + (year === "all" ? "" : "&year=" + year), "Statistics page", 0.05).then(function (doc) {
+        if (!doc) return null;
+        var sp = window.FW.parseStatsDoc(doc), kind = window.FW.pageKind(doc);
+        if (!sp.noStats && kind !== "stats") throw new Error(kind === "login" ? LOGGED_OUT : "AO3 showed a different page instead of your Statistics. It may be busy.");
+        return sp;
+      }).catch(function (e) {
+        return ask("the Statistics page", e, "").then(stats);
+      });
+    }
     return loadCore().then(function () {
       if (!window.FW.parseStatsDoc) throw new Error("FicWrapped is updating. Reload AO3 and try again in a minute.");
-      progress("Statistics page", 0.05);
-      return fetchPage(u + "/stats?flat_view=true" + (year === "all" ? "" : "&year=" + year), "Statistics page", 0.05);
-    }).then(function (doc) {
-      if (!doc) return;
-      if (doc.querySelector("#new_user, form#loginform, #login") && !doc.querySelector("dl.statistics")) throw new Error("AO3 logged you out. Log in again and click “Make my AO3 Wrapped”.");
-      var sp = window.FW.parseStatsDoc(doc);
+      return stats();
+    }).then(function (sp) {
+      if (!sp) { nothing(runWriter); return; }
       if (sp.noStats) { view('<h2>No works yet</h2><p>AO3\'s Statistics page says you haven\'t posted any works, so there\'s nothing for a Writer\'s Edition yet. Close this box and use Read my History for your reading year.</p>'); return; }
       var want = year === "all" ? "All Years" : String(year);
       if (sp.current !== want) {
@@ -562,6 +641,8 @@ function ficwrappedStart() {
         progress("Works page " + page + " · " + works.length + " works so far", frac);
         return sleep(1100).then(function () { return fetchPage(u + "/works?page=" + page, "Works page " + page, frac); }).then(function (wd) {
           if (!wd) return;
+          var kind = window.FW.pageKind(wd);
+          if (kind !== "works") throw new Error(kind === "login" ? LOGGED_OUT : "AO3 showed a different page instead of your works list. It may be busy.");
           var p = window.FW.parseWorksDoc(wd);
           works = works.concat(p.items);
           var older = cutoff && p.items.length && p.items.every(function (it) { return it.upd && it.upd < cutoff; });
@@ -569,6 +650,11 @@ function ficwrappedStart() {
           if (!p.next || older) { complete = true; return; }
           if (++page > MAX || stop) return;
           return next();
+        }).catch(function (e) {
+          // a works page failed: the Statistics numbers are loaded, so offer to retry it or to carry on without the rest of the list
+          return ask("Works page " + page, e, "Your Statistics numbers are loaded, with tags for " + works.length + " work" + (works.length === 1 ? "" : "s") + ".").then(function (again) {
+            if (again) return next();
+          });
         });
       }
       // the works list only adds tags, ratings and status: if it fails, keep the Statistics numbers
@@ -583,6 +669,7 @@ function ficwrappedStart() {
     done = true; payload = p;
     var n = p.stats.works.length, words = p.stats.works.reduce(function (s, w) { return s + (w.w || 0); }, 0);
     view('<h2>Done: ' + n + ' work' + (n === 1 ? "" : "s") + (year === "all" ? "" : " in " + year) + '</h2><p>' + words.toLocaleString("en-US") + ' words. Open your Writer\'s Edition in a new tab, and keep this tab open until it loads. You can leave works off the cards there, such as anonymous gifts.</p>' +
+      (partial ? '<p class="err">' + esc(partial) + ' Tags and ratings only cover the works that loaded.</p>' : '') +
       '<button class="go" id="open">Open my Wrapped</button><button class="go alt" id="dl">Save data file</button><p><small>If the new tab can\'t get your data, use "Save data file" and drop the file onto FicWrapped.</small></p>');
     root.getElementById("open").onclick = function () { window.open(SITE + "#from-ao3", "_blank"); };
     root.getElementById("dl").onclick = function () {
@@ -598,10 +685,12 @@ function ficwrappedStart() {
     var n = items.filter(function (it) { return !it.del && (year === "all" || (it.lv || "").slice(0, 4) === String(year)); }).length;
     payload = { v: 1, user: user, year: year, at: new Date().toISOString(), items: items };
     if (!items.length) {
+      if (!read) { nothing(run); return; }
       view('<h2>Your History looks empty</h2><p>AO3 only keeps History if it\'s switched on. Check <a href="/users/' + encodeURIComponent(user) + '/preferences" style="color:#5b3cff">Preferences</a> → "Turn on History", read a few fics, then try again.</p>');
       return;
     }
     view('<h2>Done: ' + n + ' fic' + (n === 1 ? "" : "s") + (year === "all" ? "" : " in " + year) + '</h2><p>Open your Wrapped in a new tab. Keep this tab open until it loads.</p>' +
+      (partial ? '<p class="err">' + esc(partial) + ' Your Wrapped only covers what loaded before that.</p>' : '') +
       '<button class="go" id="open">Open my Wrapped</button><button class="go alt" id="dl">Save data file</button><p><small>If the new tab can\'t get your data, use "Save data file" and drop the file onto FicWrapped.</small></p>');
     root.getElementById("open").onclick = function () { window.open(SITE + "#from-ao3", "_blank"); };
     root.getElementById("dl").onclick = function () {

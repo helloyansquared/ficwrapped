@@ -61,7 +61,7 @@ Prefer a userscript manager? The same collector, with core.js inlined and nothin
 
 ## Supporter Pack
 
-The Wrapped is free. An optional $3.99 Supporter Pack (Dodo Payments; the license key is checked by the Pages Function in `functions/api/license.js`) adds a printable A4 poster (PDF/PNG) and cards without the web address. The History CSV and the searchable offline History page are free.
+The Wrapped is free. An optional $3.99 Supporter Pack (Dodo Payments; the license key is checked by the Pages Function in `functions/api/license.js`) adds a printable A4 poster (PDF/PNG, three colours; the Writer's Edition has its own) and cards without the web address. Under the cards, the Pack box shows a small preview of your own poster, stamped PREVIEW until the Pack is unlocked. The History CSV and the searchable offline History page are free.
 
 ## Development
 

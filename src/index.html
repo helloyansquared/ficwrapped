@@ -55,6 +55,17 @@ button,.btn{font:inherit}
 .hero .demo{position:relative;justify-self:center;width:min(360px,80vw)}
 .hero .demo img{width:100%;height:auto;border:3px solid var(--ink);border-radius:22px;box-shadow:12px 12px 0 var(--ink);display:block;transform:rotate(2deg);background:#ff6b57}
 .hero .demo .tag2{position:absolute;left:-28px;bottom:42px;transform:rotate(-6deg);background:var(--paper);border:3px solid var(--ink);border-radius:10px;padding:6px 12px;font-weight:700;font-size:15px;box-shadow:4px 4px 0 var(--ink)}
+/* phones and tablets can't drag to a bookmarks bar: say that it works there, and put the two ways that do right under the heading */
+.phoneyes,.btn.phonepaste{display:none}
+@media (pointer:coarse){
+  .hero .pitch{display:flex;flex-direction:column}
+  .hero .lede,.hero .def,.hero .hint+.hint{order:1}
+  .phoneyes{display:block;font-size:19px;line-height:1.4;margin:16px 0 18px}
+  .btn.phonepaste{display:inline-flex}
+  .bmrow .bookmarklet,.bmrow .phonepaste{flex:1 1 240px}
+  .hero .lede{margin-top:8px}
+  .hero .def{margin-bottom:0}
+}
 
 .examples{display:flex;gap:18px;overflow-x:auto;padding:4px 14px 18px 4px;scroll-snap-type:x mandatory}
 .examples img{flex:0 0 auto;width:200px;height:auto;border:3px solid var(--ink);border-radius:16px;box-shadow:6px 6px 0 var(--ink);scroll-snap-align:start}
@@ -101,6 +112,8 @@ code{font:15px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:v
 .stage .tap{position:absolute;top:0;bottom:0;width:40%;background:none;border:0;cursor:pointer}
 .stage .tap.prev{left:0}.stage .tap.next{right:0}
 .ctrls{display:flex;gap:12px;flex-wrap:wrap;margin-top:24px}
+.capmsg{flex-basis:100%;font-size:15px;font-weight:600;white-space:pre-line}
+.capmsg:empty{position:absolute} /* out of the row while there's nothing to say, so it leaves no gap */
 .side h2{font-size:clamp(30px,4vw,48px);font-weight:800;margin-bottom:10px}
 .side .read{margin-bottom:18px}
 .thumbs{display:flex;flex-wrap:wrap;gap:10px;margin:18px 0}
@@ -113,7 +126,16 @@ code{font:15px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:v
 .pack small{display:block;color:var(--soft);margin-top:10px;font-size:14px}
 .keyrow{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}.keyrow input{flex:1;min-width:200px;font:inherit;font-size:16px;padding:10px;border:2px solid var(--ink);border-radius:10px;min-height:48px}
 .ok{color:#127a4a;font-weight:700}.bad{color:#a1122a;font-weight:700}
-#wrapped.empty .stage,#wrapped.empty .ctrls,#wrapped.writer .export,#wrapped.writer .poster-only,#wrapped.writer .pro .pro-tools{display:none}.writer-only{display:none}#wrapped.writer .writer-only{display:block}
+/* poster preview inside the Supporter Pack: the text sits beside the poster when there is room, under it when there isn't (phones, narrow columns) */
+.pv{display:flex;flex-wrap:wrap;gap:16px 22px;align-items:flex-start}
+.pv-img{flex:0 0 240px;max-width:100%;padding:0;border:3px solid var(--ink);border-radius:10px;overflow:hidden;background:#ddd;color:var(--ink);box-shadow:5px 5px 0 var(--ink);cursor:zoom-in;text-align:left}
+.pv-img canvas{display:block;width:100%;height:auto}
+.pv-cap{display:block;padding:5px 10px;border-top:2px solid var(--ink);background:var(--paper);font-size:13px;font-weight:600}
+.pv-txt{flex:1 1 200px;min-width:0}.pv-txt p{font-size:16px;line-height:1.5;margin-bottom:12px}.pv-txt .btn{text-align:center;padding-top:8px;padding-bottom:8px}
+.big .pv-img{flex-basis:100%;cursor:zoom-out}
+.pro-note{display:none}.pro .pro-note{display:block}#keyMsg{margin:10px 0 0}
+@media (max-width:560px){.pv-img{flex-basis:200px}}
+#wrapped.empty .stage,#wrapped.empty .ctrls,#wrapped.empty .pack,#wrapped.writer .export{display:none}.writer-only{display:none}#wrapped.writer .writer-only{display:block}
 .wlist{margin-top:22px}.wlist label{display:flex;gap:10px;align-items:flex-start;margin:6px 0;font-size:15px;line-height:1.4}.wlist input{margin-top:4px}.wlist small{color:var(--soft)}
 .export{margin-top:22px}.export h3{margin:0 0 6px}.export p{margin:0 0 12px}.pro-tools{display:none;gap:10px;flex-wrap:wrap;margin-top:12px}.pro .pro-tools{display:flex}.pro .buy{display:none}.nudge{margin:10px 0 0;font-size:14px}
 .alt-text{font-size:15px;color:var(--soft)}
@@ -153,12 +175,14 @@ footer a{color:#fff}
 <main>
 <div class="wrap topnote" id="tnote" hidden><p id="tstat" role="status"></p></div>
 <div class="wrap hero">
-  <div>
+  <div class="pitch">
     <h1>AO3 Wrapped 2026, made from your own History</h1>
     <p class="lede">Your top fandoms, ships, characters and tags, the fic you couldn't stop rereading and your reader type, as cards you can save and share. FicWrapped reads your AO3 History in your own browser. You never type your password here, and nothing is uploaded.</p>
     <p class="def"><b>AO3 Wrapped</b> {DEFINITION_REST}</p>
+    <p class="phoneyes"><b>Yes, it works on your phone:</b> iPhone or Android, no app, no password.</p>
     <div class="bmrow">
       <a class="btn bookmarklet" id="bm" href="javascript:void(0)" title="Drag this to your bookmarks bar">✦ AO3 Wrapped</a>
+      <a class="btn phonepaste" href="#load">Or paste your History</a>
       <a class="btn plain" href="#how">How to use it</a>
     </div>
     <p class="hint">On a computer, drag the purple button to your bookmarks bar. On a phone, <a href="#phone">follow these steps</a> or <a href="#load">paste your History</a>.</p>
@@ -184,36 +208,38 @@ footer a{color:#fff}
         <button class="btn" id="share" type="button">Share this card</button>
         <button class="btn plain" id="saveOne" type="button">Save image</button>
         <button class="btn plain" id="saveAll" type="button">Save all cards</button>
+        <button class="btn plain" id="copyCap" type="button">Copy caption</button>
+        <span class="capmsg" id="capMsg" role="status"></span>
       </div>
-      <p class="nudge" id="nudge" hidden>Want your cards without the web address<span class="poster-only">, plus a print-ready poster of your year</span>? <a href="#pack" id="nudgeGo">Supporter Pack, $3.99</a></p>
+      <p class="nudge" id="nudge" hidden>Want your cards without the web address, plus a print-ready poster of your year? <a href="#pack" id="nudgeGo">Supporter Pack, $3.99</a></p>
       <div class="thumbs" id="thumbs" aria-label="All cards"></div>
+      <div class="pack" id="pack">
+        <div class="pv">
+          <button class="pv-img" id="pvZoom" type="button" aria-expanded="false" aria-label="Preview of your poster. Press to make it bigger."><canvas id="pvCanvas" width="1240" height="1754"></canvas><span class="pv-cap" id="pvCap">Preview · tap to enlarge</span></button>
+          <div class="pv-txt">
+            <h3>Your Wrapped as a poster</h3>
+            <p class="buy">Your Wrapped is free and always will be. If it made you smile, the $3.99 Supporter Pack adds this poster of your own numbers, ready to print on A4 (PDF and PNG, three colours), and every card without the web address.</p>
+            <p class="pro-note">Thank you for supporting FicWrapped! Pick a colour and save your poster. Your cards no longer carry the web address.</p>
+            <p><label class="sr" for="theme">Poster colour</label><select id="theme" class="btn plain" style="box-shadow:none"><option value="violet">Violet poster</option><option value="ink">Ink poster</option><option value="paper">Paper poster</option></select></p>
+            <div class="buy"><a class="btn violet" id="buy" href="#" target="_blank" rel="noopener">Get the Supporter Pack · $3.99</a></div>
+            <div class="pro-tools">
+              <button class="btn" id="posterPdf" type="button">Poster PDF</button>
+              <button class="btn plain" id="posterPng" type="button">Poster PNG</button>
+            </div>
+          </div>
+        </div>
+        <div class="buy">
+          <small>One-time payment through Dodo Payments in a new tab. This tab unlocks by itself when you've paid. Tax included; you may be charged in your local currency.</small>
+          <div class="keyrow"><input type="text" id="key" placeholder="Already bought? Paste your license key" autocomplete="off" aria-label="License key"><button class="btn plain" id="keyGo" type="button">Activate</button></div>
+        </div>
+        <p id="keyMsg" role="status"></p>
+      </div>
       <details class="alt-text"><summary>Read your Wrapped as text</summary><div id="altText"></div></details>
       <details class="wlist writer-only" id="wlist"><summary>Choose which works are on your cards</summary><p><small>Untick a work to leave it out of every number and card, for example an anonymous gift or an exchange fic that isn't revealed yet.</small></p><div id="wlistBox"></div></details>
       <div class="export" id="export">
         <h3>Keep a copy of your History</h3>
         <p>Free: save every work you loaded as a spreadsheet, or as one searchable page that works offline, with a link back to each fic on AO3.</p>
         <div class="ctrls"><button class="btn plain" id="csv" type="button">History CSV</button><button class="btn plain" id="offline" type="button">Offline History page</button></div>
-      </div>
-      <div class="pack" id="pack">
-        <h3>FicWrapped Supporter Pack</h3>
-        <p>The Wrapped is free. If it made you smile, the Supporter Pack adds:</p>
-        <ul>
-          <li class="poster-only">A print-ready poster of your reading year (A4 PDF and PNG, three colours)</li>
-          <li>Every card without the web address</li>
-        </ul>
-        <p class="writer-only"><small>The poster is made from your reading History, so it isn't part of the Writer's Edition. Here the Pack takes the web address off every card.</small></p>
-        <div class="buy">
-          <a class="btn violet" id="buy" href="#" target="_blank" rel="noopener">Get the Supporter Pack · $3.99</a>
-          <small>One-time payment through Dodo Payments in a new tab. This tab unlocks by itself when you've paid. Tax included; you may be charged in your local currency.</small>
-          <div class="keyrow"><input type="text" id="key" placeholder="Already bought? Paste your license key" autocomplete="off" aria-label="License key"><button class="btn plain" id="keyGo" type="button">Activate</button></div>
-          <p id="keyMsg" role="status"></p>
-        </div>
-        <div class="pro-tools">
-          <label class="sr" for="theme">Poster colour</label>
-          <select id="theme" class="btn plain" style="box-shadow:none"><option value="violet">Violet poster</option><option value="ink">Ink poster</option><option value="paper">Paper poster</option></select>
-          <button class="btn" id="posterPdf" type="button">Poster PDF</button>
-          <button class="btn plain" id="posterPng" type="button">Poster PNG</button>
-        </div>
       </div>
     </div>
   </div>
@@ -255,7 +281,7 @@ footer a{color:#fff}
       </ol>
     </details>
   </div>
-  <div class="copyrow"><button class="btn plain" id="copyCode" type="button">Copy bookmark code</button><span id="copyMsg" role="status"></span></div>
+  <div class="copyrow" id="copyRow"><button class="btn plain" id="copyCode" type="button">Copy bookmark code</button><span id="copyMsg" role="status"></span></div>
   <p class="hint">The bookmark only loads a small script from this site. You can read it: <a href="/c.js">c.js</a> and <a href="/core.js">core.js</a>, or on <a href="{GITHUB}">GitHub</a>. Use Tampermonkey or Violentmonkey? <a href="https://greasyfork.org/en/scripts/607372-ao3-wrapped-by-ficwrapped-no-password">Install the userscript</a> instead; it adds “Make my AO3 Wrapped” to your AO3 menu.</p>
 </div></section>
 
@@ -329,10 +355,27 @@ const fontsLoad = () => _fonts || (_fonts = Promise.all(['800 40px "Bricolage Gr
 // bookmarklet
 $("bm").setAttribute("href", BOOKMARKLET);
 const touch = matchMedia("(pointer:coarse)").matches;
-if (touch) $("bm").textContent = "✦ Set it up on my phone";
-$("bm").addEventListener("click", e => { e.preventDefault(); $("copyMsg").textContent = ""; location.hash = touch ? "phone" : "how"; if (touch) document.querySelectorAll("#phone details").forEach((d, i) => { d.open = /iPhone|iPad|Macintosh/.test(navigator.userAgent) ? i === 0 : i === 1; }); });
+// On a phone the button can't be dragged anywhere, so it leads to the steps instead: the ones for this phone are already open,
+// and the Copy button sits inside step 1 of whichever steps are open (below both when both are closed, as on a computer).
+const phoneBoxes = Array.from(document.querySelectorAll("#phone details"));
+const myPhone = phoneBoxes[/iPhone|iPad|Macintosh/.test(navigator.userAgent) ? 0 : 1];
+function placeCopy(d) {
+  const box = d && d.open ? d : phoneBoxes.find(x => x.open);
+  if (box) box.querySelector("li").appendChild($("copyRow")); else $("phone").after($("copyRow"));
+}
+if (touch) {
+  $("bm").textContent = "✦ Set it up on my phone"; $("bm").removeAttribute("title");
+  phoneBoxes.forEach(d => d.addEventListener("toggle", () => placeCopy(d)));
+  myPhone.open = true; placeCopy(myPhone);
+}
+$("bm").addEventListener("click", e => {
+  e.preventDefault(); $("copyMsg").textContent = "";
+  if (!touch) { location.hash = "how"; return; }
+  phoneBoxes.forEach(d => { d.open = d === myPhone; }); placeCopy(myPhone);
+  if (location.hash === "#phone") $("phone").scrollIntoView(); else location.hash = "phone"; // setting the same hash again wouldn't scroll
+});
 $("copyCode").onclick = async () => {
-  try { await navigator.clipboard.writeText(BOOKMARKLET); $("copyMsg").textContent = "Copied. Now follow the steps for your phone."; }
+  try { await navigator.clipboard.writeText(BOOKMARKLET); $("copyMsg").textContent = $("copyRow").closest("details") ? "Copied. Carry on with step 2." : "Copied. Now follow the steps for your phone."; }
   catch (e) { prompt("Copy this bookmark code:", BOOKMARKLET); }
 };
 
@@ -381,7 +424,7 @@ async function render() {
   $("wTitle").textContent = `${who} ${DATA.year === "all" ? "all-time" : DATA.year} AO3 Wrapped`;
   $("wLede").textContent = `${fmt(STATS.works)} fics, ${fmt(STATS.words)} words, ${STATS.fandoms.length} fandom${STATS.fandoms.length === 1 ? "" : "s"}. Tap the right side of the card for the next one.` + (STATS.textOnly ? " Pasted text doesn't say which tags are characters, so the characters and tags cards are skipped. Use the bookmark for the full set." : "");
   topDone(); $("wrapped").classList.add("on");
-  drawCurrent(); buildThumbs(); altText();
+  drawCurrent(); buildThumbs(); altText(); drawPoster();
   $("wrapped").scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
 }
 async function renderWriter() {
@@ -407,7 +450,7 @@ async function renderWriter() {
   if (!DATA.listComplete) $("wlist").open = true;
   $("wLede").textContent = `${fmt(STATS.works)} work${STATS.works === 1 ? "" : "s"}, ${fmt(STATS.words)} words, ${fmt(STATS.hits)} hits. Words are what you posted${DATA.year === "all" ? "" : " in " + DATA.year}; hits, kudos and comments are all-time totals for those works.${left} Tap the right side of the card for the next one.`;
   topDone(); $("wrapped").classList.add("on");
-  drawCurrent(); buildThumbs(); altText();
+  drawCurrent(); buildThumbs(); altText(); drawPoster();
   if (!renderWriter.scrolled) { renderWriter.scrolled = true; $("wrapped").scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); }
 }
 function buildWorkList() {
@@ -472,12 +515,25 @@ $("saveAll").onclick = async () => {
   if (navigator.canShare && navigator.canShare({ files }) && matchMedia("(pointer:coarse)").matches) { try { await navigator.share({ files, title: "My AO3 Wrapped" }); if (window.Found && Found.event) { Found.event("shared"); Found.ask(); } nudge(); return; } catch (e) { if (e.name === "AbortError") return; } }
   for (const f of files) { download(f, f.name); await new Promise(r => setTimeout(r, 350)); }
 };
+// One caption for the share sheet and for "Copy caption": a line with our address, then suggested tags.
+const caption = () => FW.caption(DATA.year, DATA.kind === "writer", SITE);
+const capNote = (t, ok) => { $("capMsg").textContent = t; $("capMsg").classList.toggle("ok", !!ok); };
 $("share").onclick = async () => {
-  const file = new File([await toBlob(FWCards.draw(document.createElement("canvas"), IDS[cur], STATS, opts()))], fname(IDS[cur]), { type: "image/png" });
-  const text = `My ${DATA.year === "all" ? "" : DATA.year + " "}AO3 Wrapped${DATA.kind === "writer" ? " (Writer's Edition)" : ""}, made with FicWrapped: ${SITE}`;
+  const file =new File([await toBlob(FWCards.draw(document.createElement("canvas"), IDS[cur], STATS, opts()))], fname(IDS[cur]), { type: "image/png" });
+  const text = caption();
   if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], text }); if (window.Found && Found.event) { Found.event("shared"); Found.ask(); } nudge(); return; } catch (e) { if (e.name === "AbortError") return; } }
   download(file, file.name);
-  try { await navigator.clipboard.writeText(text); $("wLede").textContent = "Image saved. A caption with the link is on your clipboard."; } catch (e) {}
+  try { await navigator.clipboard.writeText(text); capNote("Image saved, and a caption is on your clipboard. Paste it when you post.", true); } catch (e) {}
+};
+// The same caption on its own, for posts made by hand (Tumblr, Instagram, X): it's what brings the next reader here.
+$("copyCap").onclick = async () => {
+  const text = caption(), b = $("copyCap");
+  if (window.Found && Found.event) Found.event("shared"); // counted with real shares, once per tab either way
+  try {
+    await navigator.clipboard.writeText(text);
+    capNote("Caption copied. Paste it when you post your card.", true);
+    b.textContent = "Copied ✓"; clearTimeout(b._t); b._t = setTimeout(() => { b.textContent = "Copy caption"; }, 2000);
+  } catch (e) { capNote("Couldn't copy it for you. Select and copy it here:\n" + text); }
 };
 
 // ── paste / drop / files ──
@@ -576,14 +632,29 @@ if (location.hash === "#from-ao3") {
 }
 
 // ── Supporter Pack ──
-function setPro(on) { pro = on; $("pack").classList.toggle("pro", on); if (on) $("nudge").hidden = true; if (STATS) buildThumbs(); }
+function setPro(on) { pro = on; $("pack").classList.toggle("pro", on); if (on) $("nudge").hidden = true; drawPoster(); if (STATS && IDS.length) buildThumbs(); }
+// The Supporter Pack's shop window: the reader's (or writer's) own poster, small, drawn from the same numbers as the cards.
+// Stamped PREVIEW until the Pack is unlocked. Pressing it makes it bigger in place: no pop-up, nothing covers the cards.
+function pvLabel() {
+  const big = $("pack").classList.contains("big");
+  $("pvCap").textContent = `${pro ? "Your poster" : "Preview"} · tap to ${big ? "shrink" : "enlarge"}`;
+  $("pvZoom").setAttribute("aria-expanded", big ? "true" : "false");
+  $("pvZoom").setAttribute("aria-label", `${pro ? "Your poster" : "Preview of your poster"}. Press to make it ${big ? "smaller" : "bigger"}.`);
+}
+function drawPoster() {
+  pvLabel();
+  if (!STATS || !STATS.works) return;
+  FWCards.poster($("pvCanvas"), STATS, { user: DATA.user, theme: $("theme").value, scale: 0.5, watermark: !pro });
+}
+$("pvZoom").onclick = () => { $("pack").classList.toggle("big"); pvLabel(); };
+$("theme").onchange = drawPoster;
 // After a card is saved or shared, point once at the Supporter Pack, right where the reader is.
 function nudge() { if (!pro) $("nudge").hidden = false; }
 $("nudgeGo").addEventListener("click", () => { if (window.Found && Found.step) Found.step("nudge"); });
-// Count, once per visit, that the Supporter Pack actually came into view (so a zero in "buy" can be read).
+// Count, once per tab, that the poster preview actually came into view (so a zero in "buy" can be read).
 if ("IntersectionObserver" in window) {
-  const seen = new IntersectionObserver((es) => { for (const e of es) if (e.isIntersecting && e.intersectionRatio >= 0.5 && STATS && !pro) { if (window.Found && Found.step) Found.step("wall", "pack"); seen.disconnect(); } }, { threshold: 0.5 });
-  seen.observe($("pack"));
+  const seen = new IntersectionObserver((es) => { for (const e of es) if (e.isIntersecting && e.intersectionRatio >= 0.5 && STATS && !pro) { if (window.Found && Found.step) Found.step("wall", "poster"); seen.disconnect(); } }, { threshold: 0.5 });
+  seen.observe($("pvZoom"));
 }
 if (BUY_URL) $("buy").href = BUY_URL; else $("buy").removeAttribute("href");
 $("buy").addEventListener("click", () => { if (window.Found && Found.step) Found.step("buy"); });
@@ -610,8 +681,9 @@ if (qs.get("license_key")) {
 if (store.get(LKEY)) setPro(true);
 window.addEventListener("storage", e => { if (e.key === LKEY && e.newValue) { setPro(true); $("keyMsg").textContent = "Supporter Pack unlocked. Thank you!"; $("keyMsg").className = "ok"; } });
 
-$("posterPng").onclick = async () => { await fontsLoad(); download(await toBlob(FWCards.poster(document.createElement("canvas"), STATS, { user: DATA.user, theme: $("theme").value })), `ao3-wrapped-${DATA.year}-poster.png`); };
-$("posterPdf").onclick = async () => { await fontsLoad(); download(await FWCards.pdfFromCanvas(FWCards.poster(document.createElement("canvas"), STATS, { user: DATA.user, theme: $("theme").value })), `ao3-wrapped-${DATA.year}-poster.pdf`); };
+const posterName = ext => `ao3-wrapped-${DATA.kind === "writer" ? "writers-edition-" : ""}${DATA.year}-poster.${ext}`;
+$("posterPng").onclick = async () => { await fontsLoad(); download(await toBlob(FWCards.poster(document.createElement("canvas"), STATS, { user: DATA.user, theme: $("theme").value })), posterName("png")); };
+$("posterPdf").onclick = async () => { await fontsLoad(); download(await FWCards.pdfFromCanvas(FWCards.poster(document.createElement("canvas"), STATS, { user: DATA.user, theme: $("theme").value })), posterName("pdf")); };
 $("csv").onclick = () => download(new Blob([FW.toCSV(DATA.items)], { type: "text/csv;charset=utf-8" }), `ao3-history-${DATA.user || "me"}.csv`, false);
 $("offline").onclick = () => {
   const rows = DATA.items.map(i => i.del ? `<tr><td>${esc(i.lv)}</td><td colspan="6"><i>Deleted work</i></td></tr>` :

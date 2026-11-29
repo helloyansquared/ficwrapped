@@ -81,6 +81,22 @@
     return { items, next, last, loggedIn: !!greet || !!doc.querySelector("li.reading") };
   }
 
+  // Which page did AO3 answer with? The collector asks for History, works-list and Statistics pages, but AO3 can
+  // answer 200 with its login page (the session ended), an error or maintenance page, or a bare "Retry later".
+  // Decided from the parsed elements the parsers above and below read, never from how the HTML is written or from
+  // words inside a fic's title or summary: a page with History entries, works or Statistics on it is that page.
+  // Returns "history" | "works" | "stats" | "login" | "limited" | "unknown".
+  function pageKind(doc) {
+    if (doc.querySelector("li.reading")) return "history";
+    if (doc.querySelector("dl.statistics, ul.statistics.index")) return "stats";
+    if (doc.querySelector("li.work.blurb, li.blurb[id^='work_']")) return "works";
+    if (!doc.querySelector('#greeting a[href^="/users/"]') && doc.querySelector("#new_user, #loginform, #login")) return "login";
+    if (doc.querySelector("#main.readings-index, ol.reading.index")) return "history"; // a History page with nothing on it
+    if (doc.querySelector("#main.works-index")) return "works"; // a works list with nothing on it
+    if (/Retry later/i.test((doc.body && doc.body.textContent) || "")) return "limited";
+    return "unknown";
+  }
+
   // Plain text copied from a History page (phones, or browsers that drop HTML on paste).
   // Tag types can't be told apart in plain text, so only ships (with / or &) are kept.
   const RATINGS = ["General Audiences", "Teen And Up Audiences", "Mature", "Explicit", "Not Rated"];
@@ -314,12 +330,14 @@
     const cats = count(matched.flatMap(w => w.m.cat || []));
     const by = k => rows.slice().sort((a, b) => (b[k] || 0) - (a[k] || 0) || (b.h || 0) - (a.h || 0))[0] || null;
     const loved = rows.filter(w => w.h >= 100 && w.k).sort((a, b) => b.k / b.h - a.k / a.h)[0] || null;
+    // the poster's "Most-read works" panel: up to five works with at least one hit, most hits first (all-time, like every hit count here)
+    const topWorks = rows.filter(w => w.h > 0).sort((a, b) => b.h - a.h).slice(0, 5).map(w => ({ id: w.id, name: w.t, n: w.h }));
     const st = {
       kind: "writer", year: data.year, works: rows.length, words, hits, kudos,
       comments: sum("cm"), bookmarks: sum("b"), subs: sum("sub"), userSubs: (data.stats.totals || {}).userSubs || 0,
       fandoms, ships, chars, tags, ratings, cats, matched: matched.length,
       wips: matched.filter(w => !w.m.done).length, oneshots: matched.filter(w => w.m.cht === 1).length,
-      topHits: by("h"), topKudos: by("k"), biggest: by("w"), loved,
+      topHits: by("h"), topKudos: by("k"), biggest: by("w"), loved, topWorks,
       kph: hits ? Math.round(kudos / hits * 1000) / 10 : 0,
       avgWords: rows.length ? Math.round(words / rows.length) : 0,
       novels: Math.round(words / 90000 * 10) / 10,
@@ -348,6 +366,16 @@
       p.stats.works.every(w => w && typeof w.t === "string" && typeof w.id === "number") && (!p.works || Array.isArray(p.works)));
   }
 
-  return { parseDate, parseViewed, parseLi, parseReadingsDoc, parseText, merge, computeStats, personality, toCSV, validItems, shortFandom, clean, num,
-    parseStatsDoc, parseWorksDoc, computeWriterStats, writerType, validWriter };
+  // The caption that goes with a shared card: one line with the site's address, then suggested tags on the next line.
+  // caption(2026) -> "my ao3 wrapped 2026 ✦ made with ficwrapped.yansquared.com (no password)\n#ao3 wrapped #ao3 wrapped 2026"
+  function caption(year, writer, site) {
+    const host = String(site || "ficwrapped.yansquared.com").replace(/^https?:\/\//, "").replace(/\/+$/, "");
+    const all = year === "all" || !year;
+    const what = (all ? "my all-time ao3 wrapped" : `my ao3 wrapped ${year}`) + (writer ? ": writer's edition" : "");
+    const tags = ["#ao3 wrapped"].concat(all ? [] : [`#ao3 wrapped ${year}`], writer ? ["#ao3 writer's edition"] : []);
+    return `${what} ✦ made with ${host} (no password)\n${tags.join(" ")}`;
+  }
+
+  return { parseDate, parseViewed, parseLi, parseReadingsDoc, pageKind, parseText, merge, computeStats, personality, toCSV, validItems, shortFandom, clean, num,
+    parseStatsDoc, parseWorksDoc, computeWriterStats, writerType, validWriter, caption };
 });

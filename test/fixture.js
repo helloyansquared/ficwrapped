@@ -40,7 +40,7 @@ function blurb(w) {
     ${lis}
   </ul>
     <h6 class="landmark heading">Summary</h6>
-    <blockquote class="userstuff summary"><p>A summary.</p></blockquote>
+    <blockquote class="userstuff summary"><p>${esc(w.sum || "A summary.")}</p></blockquote>
   <dl class="stats">
       <dt class="language">Language:</dt>
       <dd class="language" lang="en">English</dd>
@@ -68,9 +68,28 @@ function page(works, { pageNo = 1, last = 1 } = {}) {
   const nums = Array.from({ length: last }, (_, i) => i + 1 === pageNo ? `<li><span class="current">${i + 1}</span></li>` : `<li><a href="/users/me/readings?page=${i + 1}">${i + 1}</a></li>`).join("");
   const pag = `<ol class="pagination actions pagy" role="navigation"><li class="previous">${pageNo > 1 ? `<a rel="prev" href="?page=${pageNo - 1}">← Previous</a>` : `<span class="disabled">← Previous</span>`}</li>${nums}<li class="next">${pageNo < last ? `<a rel="next" href="?page=${pageNo + 1}">Next →</a>` : `<span class="disabled">Next →</span>`}</li></ol>`;
   return `<!DOCTYPE html><html><body><div id="header"><ul class="primary navigation actions"><li id="greeting"><a href="/users/me">Hi, me!</a></li></ul></div>
-<div id="main"><h2 class="heading">History</h2>${pag}<h3 class="landmark heading">History</h3><ol class="reading work index group">
+<div id="main" class="readings-index dashboard region"><h2 class="heading">History</h2>${pag}<h3 class="landmark heading">History</h3><ol class="reading work index group">
 ${works.map(blurb).join("\n")}
 </ol>${pag}</div></body></html>`;
+}
+// Pages AO3 can answer with instead of History. These three are written from memory of otwarchive's layout, not
+// copied from a live page: they only need the parts FW.pageKind looks at.
+// The login page fetch ends up on when the session has ended: logged-out header (#login) and the form in #main.
+function loginPage() {
+  const form = id => `<form class="new_user" id="${id}" action="/users/login" method="post"><input type="text" name="user[login]"><input type="password" name="user[password]"></form>`;
+  return `<!DOCTYPE html><html><body><div id="header"><div id="login" class="dropdown"><p class="user actions"><a id="login-dropdown" href="/users/login">Log In</a></p>
+<div id="small_login" class="simple login">${form("new_user_session_small")}</div></div></div>
+<div id="main" class="sessions-new region"><div class="flash error">Sorry, you don't have permission to access the page you were trying to reach. Please log in.</div>
+<div id="loginform">${form("new_user")}</div></div></body></html>`;
+}
+// AO3's rate-limit answer is a bare "Retry later" body. This is the document DOMParser makes of it.
+function retryLaterPage() {
+  return `<html><head></head><body>Retry later\n</body></html>`;
+}
+// Anything else with status 200 and no History on it: an error or maintenance page.
+function otherPage() {
+  return `<!DOCTYPE html><html><body><div id="header"><ul class="primary navigation actions"><li id="greeting"><a href="/users/me">Hi, me!</a></li></ul></div>
+<div id="main" class="error-503 region"><h2 class="heading">Error 503</h2><p>The page was responding too slowly.</p></div></body></html>`;
 }
 const SAMPLE = [
   { id: 101, t: "The Long Way Home", a: ["inkwell"], f: ["Harry Potter - J. K. Rowling"], rt: "Teen And Up Audiences", cat: "M/M", done: 1, r: ["Draco Malfoy/Harry Potter"], c: ["Harry Potter", "Draco Malfoy"], g: ["Slow Burn", "Enemies to Lovers", "Fluff"], w: 120345, chp: 30, cht: 30, k: 5012, h: 90233, lv: "24 Nov 2026", v: 4, up: 0 },
@@ -79,4 +98,4 @@ const SAMPLE = [
   { deleted: 1, lv: "3 Feb 2026" },
   { id: 99, t: "Old One", a: ["past"], f: ["Supernatural"], rt: "Mature", cat: "M/M", done: 1, r: ["Castiel/Dean Winchester"], c: [], g: ["Angst"], w: 9000, chp: 1, cht: 1, k: 10, h: 100, lv: "30 Dec 2025", v: 1 }
 ];
-module.exports = { page, blurb, SAMPLE };
+module.exports = { page, blurb, SAMPLE, loginPage, retryLaterPage, otherPage };

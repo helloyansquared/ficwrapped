@@ -144,6 +144,9 @@ assert.deepStrictEqual([ws.works, ws.words, ws.hits, ws.kudos, ws.comments, ws.b
 assert.strictEqual(ws.topHits.id, 201); assert.strictEqual(ws.biggest.id, 201);
 assert.strictEqual(ws.loved.id, 202); // 410/2200 beats 1900/18400; 203 has under 100 hits
 assert.strictEqual(ws.kph, 11.3); // 2340 / 20690
+// poster panel "Most-read works": most hits first, and the first one is the same work as the most-read card
+assert.deepStrictEqual(ws.topWorks, [{ id: 201, name: "Lanterns Over the Lake", n: 18400 }, { id: 202, name: "A Small Kindness", n: 2200 }, { id: 203, name: "Yuletide Treat <3", n: 90 }]);
+assert.strictEqual(ws.topWorks[0].id, ws.topHits.id);
 assert.strictEqual(ws.fandoms[0].name, "Hades (Video Game)"); assert.strictEqual(ws.fandoms[0].n, 2);
 assert.ok(ws.fandoms.some(f => f.name === "Good Omens (TV)")); // unmatched work falls back to the Stats page's fandom string
 assert.deepStrictEqual(ws.ships.map(s => s.name), ["Zagreus/Thanatos (Hades)"]);
@@ -153,6 +156,11 @@ assert.ok(ws.type && ws.type.name && ws.type.line);
 const wh = FW.computeWriterStats({ stats: sp, works: wl.items, year: 2026 }, [203]);
 assert.deepStrictEqual([wh.works, wh.words, wh.hidden], [2, 55100, 1]);
 assert.ok(!wh.fandoms.some(f => f.name === "Good Omens (TV)"));
+assert.deepStrictEqual(wh.topWorks.map(w => w.id), [201, 202]); // a hidden work is off the poster too
+// at most five works, none with zero hits, ties keep the Statistics page's order
+const wmany = FW.computeWriterStats({ year: "all", works: [], stats: { works: [5, 0, 40, 40, 7, 300, 12, 1].map((h, i) => ({ id: 400 + i, t: "W" + i, fs: "Hades (Video Game)", fg: [], w: 100, h, k: 0 })) } });
+assert.deepStrictEqual(wmany.topWorks.map(w => [w.name, w.n]), [["W5", 300], ["W2", 40], ["W3", 40], ["W6", 12], ["W4", 7]]);
+assert.strictEqual(wmany.topWorks[0].id, wmany.topHits.id);
 // same merge for the writer's fandoms: two works, one of them tagged with both forms of the fandom
 const wdup = FW.computeWriterStats({ year: 2026, works: [], stats: { works: [
   { id: 301, t: "One", fs: "Good Omens (TV)", fg: [], w: 100, h: 10, k: 1 },
@@ -163,4 +171,73 @@ assert.strictEqual(wdup.type.id, "loyal"); // one fandom, not two
 assert.ok(FW.validWriter({ kind: "writer", stats: sp, works: wl.items }));
 assert.ok(!FW.validWriter({ kind: "writer", stats: { works: [{ t: 1 }] } }));
 assert.ok(!FW.validWriter({ v: 1, items: [] }));
+
+// ── Which page did AO3 answer with? The collector must tell History / works / Statistics apart from the rate-limit
+//    body, the login page and anything else, and must not be fooled by words inside a fic's title or summary. ──
+const { loginPage, retryLaterPage, otherPage } = require("./fixture.js");
+const kind = html => FW.pageKind(parseHTML(html).document);
+const RL = { ...SAMPLE[0], id: 777, t: "Retry Later", sum: "AO3 said Retry later, so they did." };
+// a normal History page whose fic is called "Retry Later"
+const rlHistory = page([RL, SAMPLE[1]], { pageNo: 2, last: 3 });
+assert.ok(/Retry later/i.test(rlHistory));
+// the check c.js used to tell such a page from the rate limit: it never matches, because AO3 writes id before class
+assert.ok(!/li class="[^"]*(reading|work blurb)|dl class="statistics/.test(rlHistory), "old check relied on attribute order");
+assert.strictEqual(kind(rlHistory), "history");
+assert.strictEqual(FW.parseReadingsDoc(parseHTML(rlHistory).document).items[0].t, "Retry Later");
+assert.strictEqual(kind(page(SAMPLE, { pageNo: 1, last: 3 })), "history");
+assert.strictEqual(kind(page([{ deleted: 1, lv: "3 Feb 2026" }])), "history"); // only a deleted work on the page
+// the same for the author's works list and Statistics page
+assert.strictEqual(kind(worksPage([{ ...RL, upd: "20 Nov 2026" }])), "works");
+assert.strictEqual(kind(statsPage([{ ...WSAMPLE[0], t: "Retry Later" }])), "stats");
+assert.strictEqual(kind(statsPage(WSAMPLE, { current: "All Years" })), "stats");
+// AO3's real rate-limit answer
+assert.strictEqual(kind(retryLaterPage()), "limited");
+// status 200 but not History: these must never read as "the end of your History" or "your History is empty"
+assert.strictEqual(kind(loginPage()), "login");
+assert.strictEqual(kind(otherPage()), "unknown");
+assert.strictEqual(kind(noStatsPage()), "unknown"); // parseStatsDoc's noStats covers this one
+assert.strictEqual(kind(worksPage([])), "unknown");
+assert.strictEqual(kind(worksPage([]).replace('<div id="main">', '<div id="main" class="works-index dashboard region">')), "works"); // a works list with nothing on it
+// a History page with nothing on it is still History (that one really is empty)
+const emptyHistory = page([], { pageNo: 1, last: 1 });
+assert.strictEqual(kind(emptyHistory), "history");
+assert.strictEqual(FW.parseReadingsDoc(parseHTML(emptyHistory).document).items.length, 0);
+assert.strictEqual(kind(emptyHistory.replace(' class="readings-index dashboard region"', "")), "history"); // either marker is enough
+assert.strictEqual(kind(emptyHistory.replace('<ol class="reading work index group">', "<ol>")), "history");
+// ── poster (cards.js) ── Node has no canvas, so this only checks that both posters draw without an error and what text
+// goes on them, with a stand-in context that records fillText / strokeText. How it looks still has to be checked in a browser.
+const cardsMod = require("../public/cards.js");
+const FWCards = cardsMod.FWCards || globalThis.FWCards;
+function fakeCanvas() {
+  const drawn = [], nop = () => {};
+  const ctx = { font: "10px x", fillText: s => drawn.push(String(s)), strokeText: s => drawn.push(String(s)),
+    measureText: s => ({ width: String(s).length * Number(/(\d+)px/.exec(ctx.font)[1]) * 0.5 }),
+    setTransform: nop, fillRect: nop, strokeRect: nop, beginPath: nop, roundRect: nop, fill: nop, stroke: nop, save: nop, restore: nop, translate: nop, rotate: nop };
+  return { drawn, width: 0, height: 0, getContext: () => ctx };
+}
+const pr = fakeCanvas(); FWCards.poster(pr, st, { user: "me", theme: "ink" });
+assert.deepStrictEqual([pr.width, pr.height], [2480, 3508]); // A4 at 300 dpi
+["me's AO3 year", "2026", "fics", "hours", "Characters", "Reader type", "Made with FicWrapped from my AO3 History"].forEach(t => assert.ok(pr.drawn.includes(t), "reader poster: " + t));
+assert.ok(!pr.drawn.includes("PREVIEW") && !pr.drawn.includes("Most-read works"));
+// Writer's Edition poster, as the on-page preview: half size, stamped PREVIEW, hits and kudos marked all-time for a single year
+const pw = fakeCanvas(); FWCards.poster(pw, ws, { user: "me", scale: 0.5, watermark: true });
+assert.deepStrictEqual([pw.width, pw.height], [1240, 1754]);
+["me's AO3 writing year", "works", "56,300", "hits, all-time", "kudos, all-time", "Most-read works", "Lanterns Over the Lake", "18,400", "Writer type", "Made with FicWrapped from my AO3 Statistics"].forEach(t => assert.ok(pw.drawn.includes(t), "writer poster: " + t));
+assert.strictEqual(pw.drawn.filter(t => t === "hits, all-time").length, 2); // under the big number and on the Most-read works panel
+assert.ok(pw.drawn.some(t => /^Words count the chapters posted in 2026\. Hits and kudos are all-time totals/.test(t)));
+assert.strictEqual(pw.drawn.filter(t => t === "PREVIEW").length, 6); // three rows, each filled and outlined
+assert.ok(!pw.drawn.includes("Characters") && !pw.drawn.includes("Reader type") && !pw.drawn.includes("hours"));
+// all-time Writer's Edition: every number is all-time, so nothing is singled out; an unlocked poster has no stamp
+const pa = fakeCanvas(); FWCards.poster(pa, wmany, { theme: "paper" });
+["My AO3 writing", "All time", "hits", "kudos", "W5", "Nothing tagged here"].forEach(t => assert.ok(pa.drawn.includes(t), "all-time writer poster: " + t));
+assert.ok(!pa.drawn.some(t => /all-time|PREVIEW|Words count/.test(t)));
+// share caption: one line with the address, suggested tags on the next line
+assert.strictEqual(FW.caption(2026), "my ao3 wrapped 2026 ✦ made with ficwrapped.yansquared.com (no password)\n#ao3 wrapped #ao3 wrapped 2026");
+assert.strictEqual(FW.caption(2026, true), "my ao3 wrapped 2026: writer's edition ✦ made with ficwrapped.yansquared.com (no password)\n#ao3 wrapped #ao3 wrapped 2026 #ao3 writer's edition");
+// the page passes its own address ("https://host/"); the caption shows the bare host
+assert.strictEqual(FW.caption(2025, false, "https://ficwrapped.yansquared.com/"), FW.caption(2025));
+assert.ok(FW.caption(2026, false, "http://localhost:8000/").includes("made with localhost:8000 (no password)"));
+// an all-time Wrapped has no year to put in the line or the tags
+assert.strictEqual(FW.caption("all"), "my all-time ao3 wrapped ✦ made with ficwrapped.yansquared.com (no password)\n#ao3 wrapped");
+assert.strictEqual(FW.caption("all", true), "my all-time ao3 wrapped: writer's edition ✦ made with ficwrapped.yansquared.com (no password)\n#ao3 wrapped #ao3 writer's edition");
 console.log("core tests passed");

@@ -69,7 +69,7 @@
     });
     setTimeout(function () { document.body.appendChild(box); }, 900);
   }
-  // One anonymous note per tab session for each step: "made" (Wrapped opened), "saved", "shared".
+  // One anonymous note per tab session for each step: "made" (Wrapped opened), "saved", "shared" (share sheet or "Copy caption").
   // Same fields as a landing (source site name and page), nothing about the Wrapped itself.
   function event(t) {
     if (!/^(made|saved|shared)$/.test(t) || ss("found-ev-" + t)) return;

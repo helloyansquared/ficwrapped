@@ -1,4 +1,4 @@
-/* FicWrapped card renderer: draws each Wrapped card on a 1080×1920 canvas, plus the printable poster. */
+/* FicWrapped card renderer: draws each Wrapped card on a 1080×1920 canvas, plus the printable poster (reader and Writer's Edition). */
 (function (root) {
   "use strict";
   const W = 1080, H = 1920, M = 96;
@@ -358,38 +358,54 @@
     return canvas;
   }
 
-  // Printable poster (Supporter Pack): A-series ratio, 2480×3508 = A4 at 300 dpi
+  // Printable poster (Supporter Pack): A-series ratio, 2480×3508 = A4 at 300 dpi.
+  // st.kind === "writer" (FW.computeWriterStats) gives the Writer's Edition poster, laid out the same way.
+  // opts.scale draws it smaller (0.5 for the preview on the page); opts.watermark stamps PREVIEW across it.
   function poster(canvas, st, opts) {
-    const PW = 2480, PH = 3508, pm = 180; canvas.width = PW; canvas.height = PH;
-    const ctx = canvas.getContext("2d");
-    const theme = (opts && opts.theme) || "violet";
+    opts = opts || {};
+    const PW = 2480, PH = 3508, pm = 180, sc = opts.scale || 1; canvas.width = Math.round(PW * sc); canvas.height = Math.round(PH * sc);
+    const ctx = canvas.getContext("2d"); ctx.setTransform(sc, 0, 0, sc, 0, 0);
+    const writer = st.kind === "writer", yearly = st.year !== "all";
+    const theme = opts.theme || "violet";
     const bg = { violet: C.violet, ink: C.ink, paper: C.paper }[theme] || C.violet;
     const fg = theme === "paper" ? C.ink : C.paper;
     ctx.fillStyle = bg; ctx.fillRect(0, 0, PW, PH);
-    ctx.fillStyle = fg; font(ctx, 90, 600, D); ctx.fillText(`${opts.user ? opts.user + "'s" : "My"} AO3 year`, pm, 300);
+    const head = `${opts.user ? opts.user + "'s" : "My"} AO3 ${writer ? (yearly ? "writing year" : "writing") : "year"}`;
+    ctx.fillStyle = fg; fit(ctx, head, PW - 2 * pm, 90, 600, D, 50); ctx.fillText(head, pm, 300);
     const yr = st.year === "all" ? "All time" : String(st.year);
     fit(ctx, yr, PW - 2 * pm, 620, 800, D, 200); ctx.fillText(yr, pm - 20, 860);
-    // big numbers
-    const nums = [[fmt(st.works), "fics"], [fmt(st.words), "words"], [fmt(st.hours), "hours"], [fmt(st.fandoms.length), "fandoms"]];
+    // big numbers. Writer: AO3 only splits words by year, so hits and kudos are marked all-time, as on the cards.
+    const nums = writer
+      ? [[fmt(st.works), "works"], [fmt(st.words), "words"], [fmt(st.hits), yearly ? "hits, all-time" : "hits"], [fmt(st.kudos), yearly ? "kudos, all-time" : "kudos"]]
+      : [[fmt(st.works), "fics"], [fmt(st.words), "words"], [fmt(st.hours), "hours"], [fmt(st.fandoms.length), "fandoms"]];
     const colW = (PW - 2 * pm) / 4;
-    nums.forEach(([v, k], i) => { const x = pm + i * colW; ctx.fillStyle = [C.sun, C.mint, C.coral, C.lilac][i]; fit(ctx, v, colW - 50, 130, 800, D, 60); ctx.fillText(v, x, 1120); ctx.fillStyle = fg; font(ctx, 56, 600, D); ctx.fillText(k, x, 1200); });
-    // panels
-    const panel = (x, y, w, h, title, list, label) => {
+    nums.forEach(([v, k], i) => { const x = pm + i * colW; ctx.fillStyle = [C.sun, C.mint, C.coral, C.lilac][i]; fit(ctx, v, colW - 50, 130, 800, D, 60); ctx.fillText(v, x, 1120); ctx.fillStyle = fg; fit(ctx, k, colW - 50, 56, 600, D, 36); ctx.fillText(k, x, 1200); });
+    if (writer && yearly) { const note = `Words count the chapters posted in ${st.year}. Hits and kudos are all-time totals for those works.`; ctx.fillStyle = fg; ctx.globalAlpha = 0.8; fit(ctx, note, PW - 2 * pm, 40, 400, D, 28); ctx.fillText(note, pm, 1285); ctx.globalAlpha = 1; }
+    // panels. unit: what the numbers on the right count, when it isn't works; none: what to say when the list is empty
+    const panel = (x, y, w, h, title, list, label, unit, none) => {
       sticker(ctx, x, y, w, h, C.paper, 24);
       ctx.fillStyle = C.ink; font(ctx, 72, 800, D); ctx.fillText(title, x + 60, y + 130);
+      if (unit && list && list.length) { const tw = ctx.measureText(title).width; fit(ctx, unit, w - 160 - tw, 40, 400, D, 26); ctx.textAlign = "right"; ctx.fillText(unit, x + w - 60, y + 130); ctx.textAlign = "left"; }
       let yy = y + 240; (list || []).slice(0, 5).forEach((it, i) => { font(ctx, 52, 800, D); ctx.fillText(String(i + 1), x + 60, yy); font(ctx, 48, 400, D); const cnt = fmt(it.n); const cw = ctx.measureText(cnt).width; ctx.textAlign = "right"; ctx.fillText(cnt, x + w - 60, yy); ctx.textAlign = "left";
         font(ctx, 52, 600, D); text(ctx, label ? label(it) : it.name, x + 130, yy, w - 230 - cw, 60, 1); yy += 100; });
-      if (!list || !list.length) { font(ctx, 48, 400, S, true); ctx.fillText("Nothing tagged here", x + 60, yy); }
+      if (!list || !list.length) { font(ctx, 48, 400, S, true); ctx.fillText(none || "Nothing tagged here", x + 60, yy); }
     };
     const pw = (PW - 2 * pm - 80) / 2;
     panel(pm, 1360, pw, 760, "Fandoms", st.fandoms, x => x.short);
     panel(pm + pw + 80, 1360, pw, 760, "Ships", st.ships);
-    panel(pm, 2200, pw, 760, "Characters", st.chars);
+    if (writer) panel(pm, 2200, pw, 760, "Most-read works", st.topWorks, null, yearly ? "hits, all-time" : "hits", "No hits yet");
+    else panel(pm, 2200, pw, 760, "Characters", st.chars);
     panel(pm + pw + 80, 2200, pw, 760, "Tags", st.tags);
-    ctx.fillStyle = fg; font(ctx, 64, 400, S, true); ctx.fillText("Reader type", pm, 3130);
+    ctx.fillStyle = fg; font(ctx, 64, 400, S, true); ctx.fillText(writer ? "Writer type" : "Reader type", pm, 3130);
     font(ctx, 110, 800, D); text(ctx, st.type.name.replace(/^The /, ""), pm, 3260, PW - 2 * pm - 300, 120, 1);
     squares(ctx, PW - pm - 150, 3120, 64);
-    ctx.globalAlpha = 0.7; font(ctx, 40, 400, D); ctx.fillText("Made with FicWrapped from my AO3 History", pm, 3410); ctx.globalAlpha = 1;
+    ctx.globalAlpha = 0.7; font(ctx, 40, 400, D); ctx.fillText(writer ? "Made with FicWrapped from my AO3 Statistics" : "Made with FicWrapped from my AO3 History", pm, 3410); ctx.globalAlpha = 1;
+    if (opts.watermark) { // three slanted rows, light fill with a dark outline so it shows on all three colours and on the panels
+      ctx.save(); ctx.translate(PW / 2, PH / 2); ctx.rotate(-Math.PI / 5); ctx.textAlign = "center";
+      font(ctx, 400, 800, D); ctx.lineWidth = 12; ctx.fillStyle = C.paper; ctx.strokeStyle = C.ink;
+      [[300, -1160], [0, 140], [-300, 1440]].forEach(([x, y]) => { ctx.globalAlpha = 0.32; ctx.fillText("PREVIEW", x, y); ctx.globalAlpha = 0.38; ctx.strokeText("PREVIEW", x, y); });
+      ctx.restore();
+    }
     return canvas;
   }
 
