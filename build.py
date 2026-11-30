@@ -66,7 +66,7 @@ GUIDES = '<ul>' + ''.join(f'<li><a href="/{p["slug"]}/">{tx(p["h1"])}</a></li>' 
 # ── Home ──────────────────────────────────────────────────────────────────────
 s = (root / 'src/index.html').read_text()
 s = s.replace('<style>\n', '<style>\n' + FONT_FACES, 1)
-head = (PRELOAD + f'<link rel="canonical" href="{site}">\n<link rel="icon" href="/favicon.svg" type="image/svg+xml">\n'
+head = (PRELOAD + f'<link rel="canonical" href="{site}">\n<link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="icon" href="/favicon-96.png" sizes="96x96" type="image/png">\n'
         f'<meta property="og:url" content="{site}">\n<meta property="og:image" content="{site}og.png">\n'
         '<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">\n<meta name="twitter:card" content="summary_large_image">\n'
         f'<link rel="preload" as="image" href="/img/examples/ficwrapped-example-4-reader-type-540.webp" type="image/webp" fetchpriority="high">\n'
@@ -205,6 +205,7 @@ def shell(title, desc, canon, h1, crumb, body_html, ldnodes, robots=None, update
 <meta name="description" content="{esc(desc)}">
 {f'<meta name="robots" content="{robots}">' if robots else f'<link rel="canonical" href="{canon}">'}
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon-96.png" sizes="96x96" type="image/png">
 <meta property="og:type" content="article"><meta property="og:site_name" content="FicWrapped"><meta property="og:title" content="{esc(title)}"><meta property="og:description" content="{esc(desc)}">
 <meta property="og:url" content="{canon}"><meta property="og:image" content="{oi}"><meta property="og:image:width" content="{ow}"><meta property="og:image:height" content="{oh}"><meta property="og:image:alt" content="{esc(oa)}">
 <meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="{esc(title)}"><meta name="twitter:description" content="{esc(desc)}">
