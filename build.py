@@ -53,7 +53,7 @@ EXAMPLES = ["ficwrapped-example-1-cover", "ficwrapped-example-2-fandoms", "ficwr
 human = lambda iso: (lambda d: f"{d.day} {d:%B %Y}")(datetime.date.fromisoformat(iso))
 
 def faq_html(keys):
-    return '\n'.join(f'  <details{" open" if i == 0 else ""}><summary>{tx(C.QA[k][0])}</summary><p>{tx(C.QA[k][1])}</p></details>' for i, k in enumerate(keys))
+    return '\n'.join(f'  <details{" open" if i < 2 else ""}><summary>{tx(C.QA[k][0])}</summary><p>{tx(C.QA[k][1])}</p></details>' for i, k in enumerate(keys))
 def faq_ld(keys):
     return {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [
         {"@type": "Question", "name": C.QA[k][0], "acceptedAnswer": {"@type": "Answer", "text": C.QA[k][1]}} for k in keys]}
