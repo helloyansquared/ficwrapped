@@ -435,13 +435,13 @@ function setData(payload, from) {
     // works on the Statistics page but missing from a fully read works list are usually anonymous or unrevealed: off by default
     const hidden = Array.isArray(payload.hidden) ? payload.hidden.map(Number) : (payload.listComplete ? payload.stats.works.filter(w => !listed.has(w.id)).map(w => w.id) : []);
     DATA = { kind: "writer", user: String(payload.user || "").slice(0, 40), year: payload.year === "all" ? "all" : Number(payload.year) || thisYear, stats: payload.stats, works: payload.works || [], listComplete: !!payload.listComplete, hidden, at: payload.at || new Date().toISOString() };
-    if (!store.set(DKEY, DATA)) console.warn("Data too big to keep after reload");
+    if (!store.set(DKEY, DATA)) status("This Wrapped is too big for your browser to remember, so it will be gone if you reload. Save the cards or the offline page now.", true);
     render();
     return;
   }
   if (!payload || !FW.validItems(payload.items)) { status("That file doesn't look like AO3 History data.", true); return; }
   DATA = { user: String(payload.user || "").slice(0, 40), year: payload.year === "all" ? "all" : Number(payload.year) || thisYear, items: payload.items, at: payload.at || new Date().toISOString() };
-  if (!store.set(DKEY, DATA)) console.warn("History too big to keep after reload");
+  if (!store.set(DKEY, DATA)) status("This history is too big for your browser to remember, so it will be gone if you reload. Save the cards or the offline page now.", true);
   render();
 }
 
@@ -708,7 +708,8 @@ async function activate(key, where) {
   try {
     const r = await (await fetch("/api/license", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: instance ? "validate" : "activate", license_key: key, name: "web " + new Date().toISOString().slice(0, 10), instance_id: instance }) })).json();
     if (r.ok) { store.set(LKEY, { key, id: r.id || instance, at: Date.now() }); setPro(true); if (window.Found && Found.step) Found.step("paid", where.dataset.from === "checkout" ? "checkout" : "manual"); where.textContent = "Supporter Pack unlocked on this browser. Thank you!"; where.className = "ok"; return true; }
-    where.textContent = { not_found: "That key wasn't found. Check it and try again.", limit: "This key is already active on 3 devices. Email us and we'll reset it.", wrong_product: "That key is for a different product.", inactive: "That key is no longer active." }[r.error] || "The key couldn't be checked. Try again in a minute.";
+    where.textContent = { not_found: "That key wasn't found. Check it and try again.", limit: "This key is already active on 3 devices. Email us and we'll reset it.", wrong_product: "That key is for a different product.", inactive: "That key is no longer active." }[r.error]
+      || (r.ok === false ? "This key is no longer active." : "The key couldn't be checked. Try again in a minute.");
     where.className = "bad";
   } catch (e) { where.textContent = "Couldn't reach the license check. Are you online?"; where.className = "bad"; }
   return false;
@@ -722,7 +723,22 @@ if (qs.get("license_key")) {
   activate(key, $("keyMsg")).then(ok => { if (ok) $("keyMsg").innerHTML = `Supporter Pack unlocked. If your Wrapped is open in another tab, it has unlocked there too. Your key (also emailed to you): <code>${esc(key)}</code>`; });
   if (!DATA) { const saved = store.get(DKEY); if (validSaved(saved)) { DATA = saved; render(); } }
 } else if (qs.get("unlock")) history.replaceState(null, "", location.pathname);
-if (store.get(LKEY)) setPro(true);
+const savedLic = store.get(LKEY);
+if (savedLic) setPro(true);
+// A stored key is checked again on load: refunded or disabled keys stop working. A failed check (offline,
+// server error) keeps the cached unlock; only a definitive answer locks the Supporter Pack.
+if (savedLic && savedLic.key) {
+  (async () => {
+    try {
+      const r = await (await fetch("/api/license", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "validate", license_key: savedLic.key, instance_id: savedLic.id }) })).json();
+      if (r.ok === false && (!r.error || ["not_found", "inactive", "wrong_product"].includes(r.error))) {
+        store.set(LKEY, null); setPro(false);
+        const m = $("keyMsg");
+        if (m) { m.textContent = "Your Supporter Pack licence is no longer active (for example after a refund), so the Pack is locked on this browser. The free Wrapped still works."; m.className = "bad"; }
+      }
+    } catch (e) { /* offline: keep the cached unlock */ }
+  })();
+}
 window.addEventListener("storage", e => { if (e.key === LKEY && e.newValue) { setPro(true); $("keyMsg").textContent = "Supporter Pack unlocked. Thank you!"; $("keyMsg").className = "ok"; } });
 
 const posterName = ext => `ao3-wrapped-${DATA.kind === "writer" ? "writers-edition-" : ""}${DATA.year}-poster.${ext}`;
