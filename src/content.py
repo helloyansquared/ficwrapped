@@ -195,7 +195,7 @@ PAGES = [
     },
     {
         "slug": "ao3-wrapped-on-phone",
-        "updated": "2026-11-25",
+        "updated": "2026-11-26",
         "crumb": "AO3 Wrapped on your phone",
         "title": "AO3 Wrapped on iPhone & Android: No App Needed | FicWrapped",
         "h1": "How do I get AO3 Wrapped on my phone?",
@@ -312,7 +312,7 @@ PAGES = [
     },
     {
         "slug": "ao3-history-export",
-        "updated": "2026-11-27",
+        "updated": "2026-11-29",
         "crumb": "Export your AO3 History",
         "title": "How to Export Your AO3 History to CSV (2026) | FicWrapped",
         "h1": "Can I export my AO3 History?",
@@ -338,7 +338,7 @@ PAGES = [
     },
     {
         "slug": "is-ao3-wrapped-safe",
-        "updated": "2026-11-27",
+        "updated": "2026-11-29",
         "crumb": "Is AO3 Wrapped safe?",
         "title": "Is AO3 Wrapped Safe? What Each Tool Can See | FicWrapped",
         "h1": "Is AO3 Wrapped safe to use?",
