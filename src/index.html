@@ -505,7 +505,7 @@ function buildThemes() {
   const row = $("thRow");
   if (!row.children.length) Object.entries(FWCards.THEMES).forEach(([name, t]) => {
     const b = document.createElement("button"); b.type = "button"; b.dataset.name = name;
-    b.innerHTML = `<span class="th-sw" aria-hidden="true">${t.swatch.map(c => `<i style="background:${c}"></i>`).join("")}</span><span>${esc(t.label)}</span><span class="th-star" aria-hidden="true"></span>`;
+    b.innerHTML = `<span class="th-sw" aria-hidden="true">${t.swatch.map(c => `<i style="background:${c}"></i>`).join("")}</span><span>${esc(t.label)}<span class="th-star" aria-hidden="true"></span></span>`;
     b.onclick = () => pickTheme(name);
     row.appendChild(b);
   });
