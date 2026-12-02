@@ -121,7 +121,7 @@ code{font:15px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:v
 .themes{margin:4px 0 0}.th-l{display:block;font-weight:700;font-size:15px;margin-bottom:8px}
 .th-row{display:flex;flex-wrap:wrap;gap:10px}
 .th-row button{display:inline-flex;flex-direction:column;align-items:center;gap:4px;padding:6px 6px 4px;border:2px solid var(--ink);border-radius:10px;background:var(--paper);font:inherit;font-size:12px;font-weight:600;color:var(--ink);cursor:pointer;min-width:64px}
-.th-row button[aria-checked=true]{outline:3px solid var(--coral);outline-offset:2px}
+.th-row button[aria-pressed=true]{background:var(--sun);box-shadow:3px 3px 0 var(--ink)}
 .th-sw{display:grid;grid-template-columns:1fr 1fr;width:28px;height:28px;border:2px solid var(--ink);border-radius:6px;overflow:hidden}
 .th-sw i{display:block}
 .th-note{display:block;color:var(--soft);font-size:14px;margin-top:8px}
@@ -145,7 +145,7 @@ code{font:15px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:v
 .big .pv-img{flex-basis:100%;cursor:zoom-out}
 .pro-note{display:none}.pro .pro-note{display:block}#keyMsg{margin:10px 0 0}
 @media (max-width:560px){.pv-img{flex-basis:200px}}
-#wrapped.empty .stage,#wrapped.empty .ctrls,#wrapped.empty .pack,#wrapped.writer .export{display:none}.writer-only{display:none}#wrapped.writer .writer-only{display:block}
+#wrapped.empty .stage,#wrapped.empty .ctrls,#wrapped.empty .pack,#wrapped.empty .themes,#wrapped.writer .export{display:none}.writer-only{display:none}#wrapped.writer .writer-only{display:block}
 .wlist{margin-top:22px}.wlist label{display:flex;gap:10px;align-items:flex-start;margin:6px 0;font-size:15px;line-height:1.4}.wlist input{margin-top:4px}.wlist small{color:var(--soft)}
 .export{margin-top:22px}.export h3{margin:0 0 6px}.export p{margin:0 0 12px}.pro-tools{display:none;gap:10px;flex-wrap:wrap;margin-top:12px}.pro .pro-tools{display:flex}.pro .buy{display:none}.nudge{margin:10px 0 0;font-size:14px}
 .alt-text{font-size:15px;color:var(--soft)}
@@ -216,7 +216,7 @@ footer a{color:#fff}
       <p class="read" id="wLede"></p>
       <div class="themes" id="themes">
         <span class="th-l" id="thLabel">Card colours</span>
-        <div class="th-row" id="thRow" role="radiogroup" aria-labelledby="thLabel"></div>
+        <div class="th-row" id="thRow" role="group" aria-labelledby="thLabel"></div>
         <small class="th-note" id="thNote">Original is free. Five more come with the Supporter Pack: tap one to preview it on your cards.</small>
       </div>
       <div class="ctrls">
@@ -226,7 +226,7 @@ footer a{color:#fff}
         <button class="btn plain" id="copyCap" type="button">Copy caption</button>
         <span class="capmsg" id="capMsg" role="status"></span>
       </div>
-      <div class="thwall" id="thWall" hidden>
+      <div class="thwall" id="thWall" role="status" hidden>
         <p>The <b id="thName">extra</b> colours come with the Supporter Pack. Your cards are free in the original colours.</p>
         <div class="ctrls"><button class="btn plain" id="thFree" type="button">Save in original colours (free)</button><a class="btn violet" id="thBuy" href="#" target="_blank" rel="noopener">Unlock all colours · $3.99</a></div>
       </div>
@@ -415,6 +415,7 @@ const thumbsCache = {};
 
 const validSaved = d => !!d && (d.kind === "writer" ? FW.validWriter(d) : FW.validItems(d.items));
 function setData(payload, from) {
+  if (!pro && palette !== "original") { palette = "original"; buildThemes(); }
   if (payload && payload.kind === "writer") {
     if (!FW.validWriter(payload)) { status("That file doesn't look like AO3 Statistics data.", true); return; }
     const listed = new Set((payload.works || []).map(w => w.id));
@@ -494,50 +495,62 @@ function buildWorkList() {
   });
 }
 // Card colours: "original" is free; a Pack colour shows on the cards stamped PREVIEW until the Pack is unlocked.
-let palette = "original", themeSeen = false, pending = null;
+const PKEY = "fw-palette";
+let palette = "original", pending = null;
+const themeSeen = {};
 const paid = () => palette !== "original" && !pro;
 const opts = () => ({ user: DATA.user, clean: pro, palette, preview: paid() });
+// The buttons are made once and updated in place, so keyboard focus stays on the one just pressed.
 function buildThemes() {
-  const row = $("thRow"); row.innerHTML = "";
-  Object.entries(FWCards.THEMES).forEach(([name, t]) => {
-    const b = document.createElement("button"); b.type = "button"; b.setAttribute("role", "radio"); b.dataset.name = name;
-    b.setAttribute("aria-checked", name === palette ? "true" : "false");
-    b.innerHTML = `<span class="th-sw" aria-hidden="true">${t.swatch.map(c => `<i style="background:${c}"></i>`).join("")}</span>${esc(t.label)}${t.free || pro ? "" : " ✦"}`;
+  const row = $("thRow");
+  if (!row.children.length) Object.entries(FWCards.THEMES).forEach(([name, t]) => {
+    const b = document.createElement("button"); b.type = "button"; b.dataset.name = name;
+    b.innerHTML = `<span class="th-sw" aria-hidden="true">${t.swatch.map(c => `<i style="background:${c}"></i>`).join("")}</span><span>${esc(t.label)}</span><span class="th-star" aria-hidden="true"></span>`;
     b.onclick = () => pickTheme(name);
     row.appendChild(b);
+  });
+  [...row.children].forEach(b => {
+    const t = FWCards.THEMES[b.dataset.name];
+    b.setAttribute("aria-pressed", b.dataset.name === palette ? "true" : "false");
+    b.querySelector(".th-star").textContent = t.free || pro ? "" : " ✦";
+    b.setAttribute("aria-label", t.free || pro ? t.label : `${t.label}, Supporter Pack colour`);
   });
   $("thNote").textContent = pro ? "Thank you! Every colour is yours." : paid()
     ? `Previewing ${FWCards.THEMES[palette].label}. Unlock it with the Supporter Pack, or save in the original colours for free.`
     : "Original is free. Five more come with the Supporter Pack: tap one to preview it on your cards.";
 }
-function pickTheme(name) {
+function pickTheme(name, later) {
   palette = FWCards.THEMES[name] ? name : "original";
+  store.set(PKEY, palette); // so the tab that opens after checkout can show the colour that was picked
   $("thWall").hidden = true; pending = null;
   // count once per tab that someone tried a Pack colour (which one, or "sample" for the example data)
-  if (paid() && !themeSeen) { themeSeen = true; if (window.Found && Found.step) Found.step("theme", isSample() ? "sample" : palette); }
-  buildThemes(); if (STATS && IDS.length) buildThumbs();
+  const k = isSample() ? "sample" : "real";
+  if (paid() && !themeSeen[k]) { themeSeen[k] = true; if (window.Found && Found.step) Found.step("theme", isSample() ? "sample" : palette); }
+  buildThemes(); if (!later && STATS && IDS.length) buildThumbs();
 }
 // Saving or sharing while a Pack colour is only previewed: offer both ways, side by side, no pop-up.
 function themeWall(action) {
   if (!paid()) return false;
   pending = action;
   $("thName").textContent = FWCards.THEMES[palette].label;
+  $("thFree").textContent = action.share ? "Share in original colours (free)" : "Save in original colours (free)";
   $("thWall").hidden = false; $("thWall").scrollIntoView({ block: "nearest", behavior: "smooth" });
   if (window.Found && Found.step) Found.step("wall", isSample() ? "theme-sample" : "theme");
   return true;
 }
-$("thFree").onclick = () => { const a = pending; pickTheme("original"); if (a) a(); };
-$("thBuy").addEventListener("click", () => { if (window.Found && Found.step) Found.step("buy", "theme"); });
+// Run the save or share first, straight from the tap (Safari only allows the share sheet right after one), then redraw the thumbnails.
+$("thFree").onclick = async () => { const a = pending; pickTheme("original", true); if (a) await a(); if (STATS && IDS.length) buildThumbs(); };
+$("thBuy").addEventListener("click", () => { if (window.Found && Found.step) Found.step("buy", isSample() ? "theme-sample" : "theme"); });
 function drawCurrent() {
   FWCards.draw($("card"), IDS[cur], STATS, opts());
   $("card").setAttribute("aria-label", `Card ${cur + 1} of ${IDS.length}`);
   document.querySelectorAll("#thumbs button").forEach((b, i) => b.setAttribute("aria-current", i === cur ? "true" : "false"));
 }
 function buildThumbs() {
-  const box = $("thumbs"); box.innerHTML = "";
+  const box = $("thumbs"); box.innerHTML = ""; let big = null;
   IDS.forEach((id, i) => {
     const b = document.createElement("button"); b.type = "button"; b.setAttribute("aria-label", `Show card ${i + 1}`);
-    const c = FWCards.draw(document.createElement("canvas"), id, STATS, opts());
+    const c = FWCards.draw(big || (big = document.createElement("canvas")), id, STATS, opts());
     const s = document.createElement("canvas"); s.width = 108; s.height = 192; s.getContext("2d").drawImage(c, 0, 0, 108, 192);
     const img = new Image(); img.alt = ""; img.src = s.toDataURL("image/png"); b.appendChild(img);
     b.onclick = () => { cur = i; drawCurrent(); };
@@ -583,7 +596,7 @@ $("saveAll").onclick = async () => {
 const caption = () => FW.caption(DATA.year, DATA.kind === "writer", SITE);
 const capNote = (t, ok) => { $("capMsg").textContent = t; $("capMsg").classList.toggle("ok", !!ok); };
 $("share").onclick = async () => {
-  if (themeWall(() => $("share").onclick())) return;
+  if (themeWall(Object.assign(() => $("share").onclick(), { share: true }))) return;
   const file =new File([await toBlob(FWCards.draw(document.createElement("canvas"), IDS[cur], STATS, opts()))], fname(IDS[cur]), { type: "image/png" });
   const text = caption();
   if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], text }); if (window.Found && Found.event) { counted("shared"); Found.ask(); } nudge(); return; } catch (e) { if (e.name === "AbortError") return; } }
@@ -698,7 +711,7 @@ if (location.hash === "#from-ao3") {
 }
 
 // ── Supporter Pack ──
-function setPro(on) { pro = on; $("pack").classList.toggle("pro", on); if (on) { $("nudge").hidden = true; $("thWall").hidden = true; } buildThemes(); drawPoster(); if (STATS && IDS.length) buildThumbs(); }
+function setPro(on) { pro = on; $("pack").classList.toggle("pro", on); if (on) { $("nudge").hidden = true; $("thWall").hidden = true; const p = store.get(PKEY); if (palette === "original" && p && FWCards.THEMES[p]) palette = p; } buildThemes(); drawPoster(); if (STATS && IDS.length) buildThumbs(); }
 // The Supporter Pack's shop window: the reader's (or writer's) own poster, small, drawn from the same numbers as the cards.
 // Stamped PREVIEW until the Pack is unlocked. Pressing it makes it bigger in place: no pop-up, nothing covers the cards.
 function pvLabel() {
@@ -747,7 +760,7 @@ if (qs.get("license_key")) {
   if (!DATA) { const saved = store.get(DKEY); if (validSaved(saved)) { DATA = saved; render(); } }
 } else if (qs.get("unlock")) history.replaceState(null, "", location.pathname);
 const savedLic = store.get(LKEY);
-if (savedLic) setPro(true);
+if (savedLic && savedLic.key) setPro(true);
 // A stored key is checked again on load: refunded or disabled keys stop working. A failed check (offline,
 // server error) keeps the cached unlock; only a definitive answer locks the Supporter Pack.
 if (savedLic && savedLic.key) {
@@ -762,7 +775,7 @@ if (savedLic && savedLic.key) {
     } catch (e) { /* offline: keep the cached unlock */ }
   })();
 }
-window.addEventListener("storage", e => { if (e.key === LKEY && e.newValue) { setPro(true); $("keyMsg").textContent = "Supporter Pack unlocked. Thank you!"; $("keyMsg").className = "ok"; } });
+window.addEventListener("storage", e => { let v = null; try { v = JSON.parse(e.newValue || "null"); } catch (x) {} if (e.key === LKEY && v && v.key) { setPro(true); $("keyMsg").textContent = "Supporter Pack unlocked. Thank you!"; $("keyMsg").className = "ok"; } });
 
 const posterName = ext => `ao3-wrapped-${DATA.kind === "writer" ? "writers-edition-" : ""}${DATA.year}-poster.${ext}`;
 $("posterPng").onclick = async () => { await fontsLoad(); download(await toBlob(FWCards.poster(document.createElement("canvas"), STATS, { user: DATA.user, theme: $("theme").value })), posterName("png")); };

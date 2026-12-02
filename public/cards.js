@@ -360,6 +360,7 @@
   }
 
   // opts.palette picks the card colours (THEMES); opts.preview stamps PREVIEW across the card (a Pack colour before it's unlocked).
+  let scratch = null;
   function draw(canvas, id, st, opts) {
     opts = opts || {};
     canvas.width = W; canvas.height = H;
@@ -367,8 +368,9 @@
     const ids = plan(st); const idx = ids.indexOf(id);
     usePalette(opts.palette);
     try {
-      // draw content first on a scratch canvas to learn its background colour, then compose
-      const tmp = document.createElement("canvas"); tmp.width = W; tmp.height = H;
+      // draw content first on a scratch canvas to learn its background colour, then compose.
+      // One scratch canvas is reused (setting its size clears it): iOS Safari caps total canvas memory.
+      const tmp = scratch || (scratch = document.createElement("canvas")); tmp.width = W; tmp.height = H;
       const t = tmp.getContext("2d");
       const bg = CARDS[id](t, st, opts);
       const fg = bg === C.ink || bg === C.violet ? C.paper : C.ink;

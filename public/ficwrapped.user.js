@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         AO3 Wrapped by FicWrapped (no password)
 // @namespace    https://ficwrapped.yansquared.com/
-// @version      1.1.202611302
+// @version      1.1.202612022
 // @description  Make a Spotify-Wrapped-style year in review of your AO3 reading. Reads your own History pages in this tab, never asks for your password, and opens your cards on FicWrapped.
 // @author       yesyanyan (YanSquared)
 // @license      MIT
@@ -449,7 +449,7 @@ function ficwrappedStart() {
     if (window.FW && window.FW.parseReadingsDoc && window.FW.parseStatsDoc && window.FW.pageKind) return Promise.resolve();
     return new Promise(function (res, rej) {
       var s = document.createElement("script");
-      s.src = SITE + "core.js?v=f15b7b89";
+      s.src = SITE + "core.js?v=5f93e458";
       s.onload = res; s.onerror = function () { rej(new Error("core")); };
       document.head.appendChild(s);
     });
