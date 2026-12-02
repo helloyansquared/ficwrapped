@@ -117,6 +117,16 @@ code{font:15px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:v
 .side h2{font-size:clamp(30px,4vw,48px);font-weight:800;margin-bottom:10px}
 .side .read{margin-bottom:18px}
 .thumbs{display:flex;flex-wrap:wrap;gap:10px;margin:18px 0}
+/* card colours: Original is free, the rest come with the Supporter Pack (preview stamped until unlocked) */
+.themes{margin:4px 0 0}.th-l{display:block;font-weight:700;font-size:15px;margin-bottom:8px}
+.th-row{display:flex;flex-wrap:wrap;gap:10px}
+.th-row button{display:inline-flex;flex-direction:column;align-items:center;gap:4px;padding:6px 6px 4px;border:2px solid var(--ink);border-radius:10px;background:var(--paper);font:inherit;font-size:12px;font-weight:600;color:var(--ink);cursor:pointer;min-width:64px}
+.th-row button[aria-checked=true]{outline:3px solid var(--coral);outline-offset:2px}
+.th-sw{display:grid;grid-template-columns:1fr 1fr;width:28px;height:28px;border:2px solid var(--ink);border-radius:6px;overflow:hidden}
+.th-sw i{display:block}
+.th-note{display:block;color:var(--soft);font-size:14px;margin-top:8px}
+.thwall{margin:14px 0 0;padding:14px 16px;border:3px solid var(--ink);border-radius:12px;background:var(--lilac)}
+.thwall p{margin:0 0 10px}.thwall .ctrls{margin-top:0}
 .thumbs button{width:54px;height:96px;padding:0;border:2px solid var(--ink);border-radius:8px;overflow:hidden;cursor:pointer;background:#ddd}
 .thumbs button[aria-current=true]{outline:3px solid var(--coral);outline-offset:2px}
 .thumbs img{width:100%;height:100%;object-fit:cover;display:block}
@@ -204,6 +214,11 @@ footer a{color:#fff}
     <div class="side">
       <h2 id="wTitle">Your AO3 Wrapped</h2>
       <p class="read" id="wLede"></p>
+      <div class="themes" id="themes">
+        <span class="th-l" id="thLabel">Card colours</span>
+        <div class="th-row" id="thRow" role="radiogroup" aria-labelledby="thLabel"></div>
+        <small class="th-note" id="thNote">Original is free. Five more come with the Supporter Pack: tap one to preview it on your cards.</small>
+      </div>
       <div class="ctrls">
         <button class="btn" id="share" type="button">Share this card</button>
         <button class="btn plain" id="saveOne" type="button">Save image</button>
@@ -211,15 +226,19 @@ footer a{color:#fff}
         <button class="btn plain" id="copyCap" type="button">Copy caption</button>
         <span class="capmsg" id="capMsg" role="status"></span>
       </div>
-      <p class="nudge" id="nudge" hidden>Want your cards without the web address, plus a print-ready poster of your year? <a href="#pack" id="nudgeGo">Supporter Pack, $3.99</a></p>
+      <div class="thwall" id="thWall" hidden>
+        <p>The <b id="thName">extra</b> colours come with the Supporter Pack. Your cards are free in the original colours.</p>
+        <div class="ctrls"><button class="btn plain" id="thFree" type="button">Save in original colours (free)</button><a class="btn violet" id="thBuy" href="#" target="_blank" rel="noopener">Unlock all colours · $3.99</a></div>
+      </div>
+      <p class="nudge" id="nudge" hidden>Want your cards in five more colours and without the web address, plus a print-ready poster of your year? <a href="#pack" id="nudgeGo">Supporter Pack, $3.99</a></p>
       <div class="thumbs" id="thumbs" aria-label="All cards"></div>
       <div class="pack" id="pack">
         <div class="pv">
           <button class="pv-img" id="pvZoom" type="button" aria-expanded="false" aria-label="Preview of your poster. Press to make it bigger."><canvas id="pvCanvas" width="1240" height="1754"></canvas><span class="pv-cap" id="pvCap">Preview · tap to enlarge</span></button>
           <div class="pv-txt">
             <h3>Your Wrapped as a poster</h3>
-            <p class="buy">Your Wrapped is free and always will be. If it made you smile, the $3.99 Supporter Pack adds this poster of your own numbers, ready to print on A4 (PDF and PNG, three colours), and every card without the web address.</p>
-            <p class="pro-note">Thank you for supporting FicWrapped! Pick a colour and save your poster. Your cards no longer carry the web address.</p>
+            <p class="buy">Your Wrapped is free and always will be: every card, in the original colours. If it made you smile, the $3.99 Supporter Pack adds five more card colours, this poster of your own numbers, ready to print on A4 (PDF and PNG, three colours), and every card without the web address.</p>
+            <p class="pro-note">Thank you for supporting FicWrapped! Pick card colours above, and save your poster here. Your cards no longer carry the web address.</p>
             <p><label class="sr" for="theme">Poster colour</label><select id="theme" class="btn plain" style="box-shadow:none"><option value="violet">Violet poster</option><option value="ink">Ink poster</option><option value="paper">Paper poster</option></select></p>
             <div class="buy"><a class="btn violet" id="buy" href="#" target="_blank" rel="noopener">Get the Supporter Pack · $3.99</a></div>
             <div class="pro-tools">
@@ -474,7 +493,41 @@ function buildWorkList() {
     store.set(DKEY, DATA); render();
   });
 }
-const opts = () => ({ user: DATA.user, clean: pro });
+// Card colours: "original" is free; a Pack colour shows on the cards stamped PREVIEW until the Pack is unlocked.
+let palette = "original", themeSeen = false, pending = null;
+const paid = () => palette !== "original" && !pro;
+const opts = () => ({ user: DATA.user, clean: pro, palette, preview: paid() });
+function buildThemes() {
+  const row = $("thRow"); row.innerHTML = "";
+  Object.entries(FWCards.THEMES).forEach(([name, t]) => {
+    const b = document.createElement("button"); b.type = "button"; b.setAttribute("role", "radio"); b.dataset.name = name;
+    b.setAttribute("aria-checked", name === palette ? "true" : "false");
+    b.innerHTML = `<span class="th-sw" aria-hidden="true">${t.swatch.map(c => `<i style="background:${c}"></i>`).join("")}</span>${esc(t.label)}${t.free || pro ? "" : " ✦"}`;
+    b.onclick = () => pickTheme(name);
+    row.appendChild(b);
+  });
+  $("thNote").textContent = pro ? "Thank you! Every colour is yours." : paid()
+    ? `Previewing ${FWCards.THEMES[palette].label}. Unlock it with the Supporter Pack, or save in the original colours for free.`
+    : "Original is free. Five more come with the Supporter Pack: tap one to preview it on your cards.";
+}
+function pickTheme(name) {
+  palette = FWCards.THEMES[name] ? name : "original";
+  $("thWall").hidden = true; pending = null;
+  // count once per tab that someone tried a Pack colour (which one, or "sample" for the example data)
+  if (paid() && !themeSeen) { themeSeen = true; if (window.Found && Found.step) Found.step("theme", isSample() ? "sample" : palette); }
+  buildThemes(); if (STATS && IDS.length) buildThumbs();
+}
+// Saving or sharing while a Pack colour is only previewed: offer both ways, side by side, no pop-up.
+function themeWall(action) {
+  if (!paid()) return false;
+  pending = action;
+  $("thName").textContent = FWCards.THEMES[palette].label;
+  $("thWall").hidden = false; $("thWall").scrollIntoView({ block: "nearest", behavior: "smooth" });
+  if (window.Found && Found.step) Found.step("wall", isSample() ? "theme-sample" : "theme");
+  return true;
+}
+$("thFree").onclick = () => { const a = pending; pickTheme("original"); if (a) a(); };
+$("thBuy").addEventListener("click", () => { if (window.Found && Found.step) Found.step("buy", "theme"); });
 function drawCurrent() {
   FWCards.draw($("card"), IDS[cur], STATS, opts());
   $("card").setAttribute("aria-label", `Card ${cur + 1} of ${IDS.length}`);
@@ -518,8 +571,9 @@ const fname = id => `ao3-wrapped-${DATA.kind === "writer" ? "writers-edition-" :
 const toBlob = c => new Promise(r => c.toBlob(r, "image/png"));
 // card = false for the History exports (CSV, offline page): they are not "saved a card" and get no Supporter Pack note.
 function download(blob, name, card = true) { const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); if (window.Found && Found.event) { if (card) counted("saved"); Found.ask(); } if (card) nudge(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500); }
-$("saveOne").onclick = async () => download(await toBlob(FWCards.draw(document.createElement("canvas"), IDS[cur], STATS, opts())), fname(IDS[cur]));
+$("saveOne").onclick = async () => themeWall(() => $("saveOne").onclick()) || download(await toBlob(FWCards.draw(document.createElement("canvas"), IDS[cur], STATS, opts())), fname(IDS[cur]));
 $("saveAll").onclick = async () => {
+  if (themeWall(() => $("saveAll").onclick())) return;
   const files = [];
   for (const id of IDS) files.push(new File([await toBlob(FWCards.draw(document.createElement("canvas"), id, STATS, opts()))], fname(id), { type: "image/png" }));
   if (navigator.canShare && navigator.canShare({ files }) && matchMedia("(pointer:coarse)").matches) { try { await navigator.share({ files, title: "My AO3 Wrapped" }); if (window.Found && Found.event) { counted("shared"); Found.ask(); } nudge(); return; } catch (e) { if (e.name === "AbortError") return; } }
@@ -529,6 +583,7 @@ $("saveAll").onclick = async () => {
 const caption = () => FW.caption(DATA.year, DATA.kind === "writer", SITE);
 const capNote = (t, ok) => { $("capMsg").textContent = t; $("capMsg").classList.toggle("ok", !!ok); };
 $("share").onclick = async () => {
+  if (themeWall(() => $("share").onclick())) return;
   const file =new File([await toBlob(FWCards.draw(document.createElement("canvas"), IDS[cur], STATS, opts()))], fname(IDS[cur]), { type: "image/png" });
   const text = caption();
   if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], text }); if (window.Found && Found.event) { counted("shared"); Found.ask(); } nudge(); return; } catch (e) { if (e.name === "AbortError") return; } }
@@ -643,7 +698,7 @@ if (location.hash === "#from-ao3") {
 }
 
 // ── Supporter Pack ──
-function setPro(on) { pro = on; $("pack").classList.toggle("pro", on); if (on) $("nudge").hidden = true; drawPoster(); if (STATS && IDS.length) buildThumbs(); }
+function setPro(on) { pro = on; $("pack").classList.toggle("pro", on); if (on) { $("nudge").hidden = true; $("thWall").hidden = true; } buildThemes(); drawPoster(); if (STATS && IDS.length) buildThumbs(); }
 // The Supporter Pack's shop window: the reader's (or writer's) own poster, small, drawn from the same numbers as the cards.
 // Stamped PREVIEW until the Pack is unlocked. Pressing it makes it bigger in place: no pop-up, nothing covers the cards.
 function pvLabel() {
@@ -667,7 +722,8 @@ if ("IntersectionObserver" in window) {
   const seen = new IntersectionObserver((es) => { for (const e of es) if (e.isIntersecting && e.intersectionRatio >= 0.5 && STATS && !pro) { if (window.Found && Found.step) Found.step("wall", isSample() ? "sample" : "poster"); seen.disconnect(); } }, { threshold: 0.5 });
   seen.observe($("pvZoom"));
 }
-if (BUY_URL) $("buy").href = BUY_URL; else $("buy").removeAttribute("href");
+if (BUY_URL) { $("buy").href = BUY_URL; $("thBuy").href = BUY_URL; } else { $("buy").removeAttribute("href"); $("thBuy").removeAttribute("href"); }
+buildThemes();
 $("buy").addEventListener("click", () => { if (window.Found && Found.step) Found.step("buy"); });
 async function activate(key, where) {
   const lic = store.get(LKEY); const instance = lic && lic.key === key ? lic.id : null;

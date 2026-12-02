@@ -231,6 +231,32 @@ assert.ok(!pw.drawn.includes("Characters") && !pw.drawn.includes("Reader type") 
 const pa = fakeCanvas(); FWCards.poster(pa, wmany, { theme: "paper" });
 ["My AO3 writing", "All time", "hits", "kudos", "W5", "Nothing tagged here"].forEach(t => assert.ok(pa.drawn.includes(t), "all-time writer poster: " + t));
 assert.ok(!pa.drawn.some(t => /all-time|PREVIEW|Words count/.test(t)));
+// card colours (Supporter Pack): a Pack colour previewed is stamped PREVIEW, the palette is put back after every draw,
+// and every palette keeps each slot's job readable (light text on ink / violet, ink text on the light slots).
+{
+  const mk = () => { const c = fakeCanvas(); const ctx = c.getContext(); ctx.drawImage = () => {}; return c; };
+  globalThis.document = { createElement: () => mk() };
+  const base = Object.assign({}, FWCards.C);
+  const a = mk(); FWCards.draw(a, "tags", st, { palette: "midnight", preview: true });
+  const drawnA = a.drawn; assert.strictEqual(drawnA.filter(t => t === "PREVIEW").length, 6);
+  assert.deepStrictEqual(FWCards.C, base, "palette restored after a draw");
+  const b = mk(); FWCards.draw(b, "tags", st, { palette: "rose", clean: true });
+  assert.ok(!b.drawn.includes("PREVIEW") && b.drawn.includes("FicWrapped") && !b.drawn.includes("ficwrapped.yansquared.com"));
+  const o = mk(); FWCards.draw(o, "cover", st, {});
+  assert.ok(!o.drawn.includes("PREVIEW") && o.drawn.includes("ficwrapped.yansquared.com"));
+  delete globalThis.document;
+  const lum = h => { const c = [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255).map(v => v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4); return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; };
+  const cr = (x, y) => { const p = lum(x), q = lum(y); return (Math.max(p, q) + 0.05) / (Math.min(p, q) + 0.05); };
+  assert.ok(FWCards.THEMES.original.free && Object.values(FWCards.THEMES).filter(t => !t.free).length === 5);
+  for (const [name, t] of Object.entries(FWCards.THEMES)) {
+    if (t.free) continue;
+    const p = Object.assign({}, base, t.c);
+    assert.strictEqual(new Set(["ink", "paper", "violet", "sun", "coral", "mint", "lilac"].map(k => p[k])).size, 7, name + ": slots must differ (draw tells dark cards by colour)");
+    assert.ok(cr(p.paper, p.ink) >= 7 && cr(p.paper, p.violet) >= 4.5, name + ": light text on dark cards");
+    ["paper", "sun", "coral", "mint", "lilac"].forEach(k => assert.ok(cr(p.ink, p[k]) >= 4.5, name + ": ink on " + k));
+    assert.ok(cr(p.hot, p.lilac) >= 3 && cr(p.violet, p.lilac) >= 3, name + ": tag colours on lilac");
+  }
+}
 // share caption: one line with the address, suggested tags on the next line
 assert.strictEqual(FW.caption(2026), "my ao3 wrapped 2026 ✦ made with ficwrapped.yansquared.com (no password)\n#ao3 wrapped #ao3 wrapped 2026");
 assert.strictEqual(FW.caption(2026, true), "my ao3 wrapped 2026: writer's edition ✦ made with ficwrapped.yansquared.com (no password)\n#ao3 wrapped #ao3 wrapped 2026 #ao3 writer's edition");

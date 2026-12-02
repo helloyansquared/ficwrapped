@@ -2,8 +2,23 @@
 (function (root) {
   "use strict";
   const W = 1080, H = 1920, M = 96;
-  const C = { ink: "#1d1b36", paper: "#fffefa", violet: "#7b5cff", sun: "#ffd23f", coral: "#ff6b57", mint: "#3ddc97", lilac: "#e9e4ff",
+  const C = { ink: "#1d1b36", paper: "#fffefa", violet: "#7b5cff", sun: "#ffd23f", coral: "#ff6b57", mint: "#3ddc97", lilac: "#e9e4ff", hot: "#ff6b57",
     G: "#3ddc97", T: "#ffd23f", Mt: "#ff9f43", E: "#ff4d5e", NR: "#b8b3cc" };
+  // Card colours. "original" is free; the others come with the Supporter Pack. Every palette gives each slot the same job:
+  // ink and violet are dark (cards on them get light text), paper, sun, coral, mint and lilac are light (ink text on them),
+  // hot is the coral used as text on lilac (tags card). The AO3 rating colours (G, T, Mt, E, NR) never change.
+  // Contrast checked 2026-12-02: paper on violet >= 6, ink on every light slot >= 7, hot on lilac >= 3.6.
+  const BASE = Object.assign({}, C);
+  const THEMES = {
+    original:  { label: "Original",  free: true, c: {} },
+    midnight:  { label: "Midnight",  c: { ink: "#0f1630", paper: "#f8f4ea", violet: "#2b3d7a", sun: "#f4c74f", coral: "#f2917f", mint: "#8fd8c4", lilac: "#e2e6f5", hot: "#c0553f" } },
+    sorbet:    { label: "Sorbet",    c: { ink: "#35213f", paper: "#fffaf5", violet: "#7d4aa3", sun: "#ffe08c", coral: "#ffa99c", mint: "#b4ebd0", lilac: "#f2e7ff", hot: "#c4475e" } },
+    forest:    { label: "Forest",    c: { ink: "#17291f", paper: "#fbf7ec", violet: "#2f5f45", sun: "#efc865", coral: "#e7a07a", mint: "#b4d9a3", lilac: "#e8efdd", hot: "#b0552e" } },
+    rose:      { label: "Rose",      c: { ink: "#2f1121", paper: "#fff6f4", violet: "#8e2c57", sun: "#f8d391", coral: "#f2a0a6", mint: "#abdcca", lilac: "#f9e3e8", hot: "#c03a52" } },
+    newsprint: { label: "Newsprint", c: { ink: "#151515", paper: "#fbfaf6", violet: "#3b3b3b", sun: "#e6e2d6", coral: "#a9a59a", mint: "#d4d1c6", lilac: "#efede5", hot: "#8a1c1c" } }
+  };
+  Object.values(THEMES).forEach(t => { t.swatch = [t.c.violet || BASE.violet, t.c.sun || BASE.sun, t.c.coral || BASE.coral, t.c.mint || BASE.mint]; });
+  function usePalette(name) { Object.assign(C, BASE, (THEMES[name] || THEMES.original).c); }
   const D = '"Bricolage Grotesque", system-ui, sans-serif', S = 'Literata, Georgia, serif';
   const fmt = n => Number(n || 0).toLocaleString("en-US");
   const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
@@ -108,7 +123,7 @@
         const w = ctx.measureText(label + ",").width;
         if (x + w > W - M && x > M) { x = M; y += size + 34; }
         if (y > 1640) return;
-        ctx.fillStyle = [C.violet, C.ink, C.coral][i % 3];
+        ctx.fillStyle = [C.violet, C.ink, C.hot][i % 3];
         ctx.fillText(label, x, y);
         ctx.fillRect(x, y + 8, ctx.measureText(label).width, 5);
         ctx.fillStyle = C.ink; if (i < list.length - 1) ctx.fillText(",", x + ctx.measureText(label).width, y);
@@ -344,17 +359,28 @@
     return ids;
   }
 
+  // opts.palette picks the card colours (THEMES); opts.preview stamps PREVIEW across the card (a Pack colour before it's unlocked).
   function draw(canvas, id, st, opts) {
+    opts = opts || {};
     canvas.width = W; canvas.height = H;
     const ctx = canvas.getContext("2d");
     const ids = plan(st); const idx = ids.indexOf(id);
-    // draw content first on a scratch canvas to learn its background colour, then compose
-    const tmp = document.createElement("canvas"); tmp.width = W; tmp.height = H;
-    const t = tmp.getContext("2d");
-    const bg = CARDS[id](t, st, opts || {});
-    const fg = bg === C.ink || bg === C.violet ? C.paper : C.ink;
-    frame(ctx, bg, fg, st, opts || {}, idx, ids.length);
-    ctx.drawImage(tmp, 0, 0);
+    usePalette(opts.palette);
+    try {
+      // draw content first on a scratch canvas to learn its background colour, then compose
+      const tmp = document.createElement("canvas"); tmp.width = W; tmp.height = H;
+      const t = tmp.getContext("2d");
+      const bg = CARDS[id](t, st, opts);
+      const fg = bg === C.ink || bg === C.violet ? C.paper : C.ink;
+      frame(ctx, bg, fg, st, opts, idx, ids.length);
+      ctx.drawImage(tmp, 0, 0);
+      if (opts.preview) { // three slanted rows, light fill with a dark outline, like the poster preview
+        ctx.save(); ctx.translate(W / 2, H / 2); ctx.rotate(-Math.PI / 3); ctx.textAlign = "center";
+        font(ctx, 210, 800, D); ctx.lineWidth = 8; ctx.fillStyle = C.paper; ctx.strokeStyle = C.ink;
+        [[0, -380], [0, 0], [0, 380]].forEach(([x, y]) => { ctx.globalAlpha = 0.34; ctx.fillText("PREVIEW", x, y); ctx.globalAlpha = 0.4; ctx.strokeText("PREVIEW", x, y); });
+        ctx.restore();
+      }
+    } finally { usePalette("original"); }
     return canvas;
   }
 
@@ -429,5 +455,5 @@
     return new Blob(parts, { type: "application/pdf" });
   }
 
-  root.FWCards = { W, H, plan, draw, poster, pdfFromCanvas, C, RSHORT };
+  root.FWCards = { W, H, plan, draw, poster, pdfFromCanvas, C, RSHORT, THEMES };
 })(typeof self !== "undefined" ? self : this);
