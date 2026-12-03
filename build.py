@@ -37,7 +37,7 @@ esc = lambda s: H.escape(s, quote=True)
 tx = lambda s: H.escape(s, quote=False)
 U = lambda slug='': site + (slug + '/' if slug else '')
 _d = datetime.date.fromisoformat(C.LAST_UPDATED); upd_human = f"{_d.day} {_d:%B %Y}"  # no %-d: it fails on Windows
-version = hashlib.sha1(b''.join((pub / f).read_bytes() for f in ['core.js', 'cards.js', 'found.js']) + (root / 'src/c.js').read_bytes()).hexdigest()[:8]
+version = hashlib.sha1(b''.join((pub / f).read_bytes() for f in ['core.js', 'cards.js', 'found.js']) + b''.join(f.read_bytes() for f in sorted((pub / 'styles').glob('*.js'))) + (root / 'src/c.js').read_bytes()).hexdigest()[:8]   # styles/*.js: card styles, loaded with ?v= when picked
 
 FONT_FACES = ''.join(f'@font-face{{font-family:"{fam}";src:url(/fonts/{f}.woff2) format("woff2");font-weight:{w};font-style:{st};font-display:swap}}\n'
   for fam, f, w, st in [("Bricolage Grotesque", "bricolage-grotesque-latin-400-normal", 400, "normal"), ("Bricolage Grotesque", "bricolage-grotesque-latin-600-normal", "500 700", "normal"),
@@ -79,7 +79,7 @@ app = {"@type": "WebApplication", "@id": U() + "#app", "name": "FicWrapped", "al
        "screenshot": [EX(n) for n in EXAMPLES],
        "featureList": ["Reads AO3 History with a bookmark, no password", "Paste mode for phones", "Top fandoms, ships, characters and tags",
                        "Most-reread fic, longest fic and reading by month", "Reader type", "Shareable 1080×1920 cards",
-                       "Free History CSV and offline History page", "Printable poster (Supporter Pack)", "Extra card colours and patterns (Supporter Pack)"],
+                       "Free History CSV and offline History page", "Printable poster (Supporter Pack)", "Card styles and extra card colours and patterns (Supporter Pack)"],
        "offers": [{"@type": "Offer", "name": "AO3 Wrapped cards", "price": "0", "priceCurrency": "USD"},
                   {"@type": "Offer", "name": "FicWrapped Supporter Pack", "price": "3.99", "priceCurrency": "USD", "url": U()}]}
 home_ld = ld([{"@context": "https://schema.org", **ORG}, {"@context": "https://schema.org", **AUTHOR},

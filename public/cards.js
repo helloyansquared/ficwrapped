@@ -26,7 +26,21 @@
     newsprint: { label: "Newsprint", c: { ink: "#151515", paper: "#fbfaf6", violet: "#3b3b3b", sun: "#e6e2d6", coral: "#a9a59a", mint: "#d4d1c6", lilac: "#efede5", hot: "#8a1c1c" } }
   };
   Object.values(THEMES).forEach(t => { t.swatch = [t.c.violet || BASE.violet, t.c.sun || BASE.sun, t.c.coral || BASE.coral, t.c.mint || BASE.mint]; });
-  function usePalette(name) { Object.assign(C, BASE, (THEMES[name] || THEMES.original).c); }
+  // Card styles (Supporter Pack): a style restyles every card through hooks (fonts, background and frame, panels, ranked lists,
+  // an overlay, its own version of some cards). styles.js registers them with FWCards.addStyle; THEMES are plain colours.
+  const STYLES = {}; let STYLE = null, CUR = null;
+  const LATIN = /^[\u0000-\u00ff\u0131\u0152\u0153\u02bb\u02bc\u02c6\u02da\u02dc\u0304\u0308\u2000-\u206f\u20ac\u2122\u2190-\u22ff\ufeff]*$/;
+  const SAFE = 'system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", sans-serif';
+  const safeFont = f => { const m = /^(.*?)(\d+(?:\.\d+)?px)\s/.exec(f); return m ? `${m[1]}${m[2]} ${SAFE}` : f; };
+  function guard(ctx) {
+    if (!ctx || ctx.__fwGuard) return; ctx.__fwGuard = true;
+    ["fillText", "strokeText", "measureText"].forEach(m => { const f = ctx[m]; if (typeof f !== "function") return;
+      ctx[m] = function (str, ...a) {
+        if (!STYLE || LATIN.test(String(str))) return f.call(this, str, ...a);
+        const keep = this.font; this.font = (STYLE.safe && STYLE.safe(keep, safeFont)) || safeFont(keep); try { return f.call(this, str, ...a); } finally { this.font = keep; }
+      }; });
+  }
+  function usePalette(name) { const s = STYLES[name] || null; Object.assign(C, BASE, s ? s.c : (THEMES[name] || THEMES.original).c); STYLE = s; }
 
   // ── patterns ── shapes are SVG paths in a 24×24 box centred on 0,0, drawn at size/26 like the design proposals
   const SHAPES = {
@@ -90,7 +104,7 @@
   const RCOL = { "General Audiences": C.G, "Teen And Up Audiences": C.T, "Mature": C.Mt, "Explicit": C.E, "Not Rated": C.NR };
   const RSHORT = { "General Audiences": "General", "Teen And Up Audiences": "Teen and up", "Mature": "Mature", "Explicit": "Explicit", "Not Rated": "Not rated" };
 
-  function font(ctx, size, weight, fam, italic) { ctx.font = `${italic ? "italic " : ""}${weight} ${size}px ${fam}`; }
+  function font(ctx, size, weight, fam, italic) { const f = STYLE && STYLE.font && STYLE.font(size, weight, fam === S ? "serif" : "sans", !!italic); ctx.font = f || `${italic ? "italic " : ""}${weight} ${size}px ${fam}`; }
   function lines(ctx, text, maxW, maxLines) {
     const words = String(text).split(/\s+/); const out = []; let cur = "";
     for (const w of words) {
@@ -104,16 +118,18 @@
   }
   function text(ctx, str, x, y, maxW, lh, maxLines) { const ls = lines(ctx, str, maxW, maxLines || 99); ls.forEach((l, i) => ctx.fillText(l, x, y + i * lh)); return y + ls.length * lh; }
   function fit(ctx, str, maxW, size, weight, fam, min) { let s = size; font(ctx, s, weight, fam); while (ctx.measureText(str).width > maxW && s > (min || 40)) { s -= 4; font(ctx, s, weight, fam); } return s; }
-  function box(ctx, x, y, w, h, fill, r) { ctx.beginPath(); ctx.roundRect(x, y, w, h, r == null ? 18 : r); ctx.fillStyle = fill; ctx.fill(); ctx.lineWidth = 6; ctx.strokeStyle = C.ink; ctx.stroke(); }
-  function sticker(ctx, x, y, w, h, fill, r) { ctx.save(); ctx.beginPath(); ctx.roundRect(x + 14, y + 14, w, h, r == null ? 18 : r); ctx.fillStyle = C.ink; ctx.fill(); ctx.restore(); box(ctx, x, y, w, h, fill, r); }
+  function box(ctx, x, y, w, h, fill, r) { if (STYLE && STYLE.panel) return STYLE.panel(ctx, x, y, w, h, fill, r, false); ctx.beginPath(); ctx.roundRect(x, y, w, h, r == null ? 18 : r); ctx.fillStyle = fill; ctx.fill(); ctx.lineWidth = 6; ctx.strokeStyle = C.ink; ctx.stroke(); }
+  function sticker(ctx, x, y, w, h, fill, r) { if (STYLE && STYLE.panel) return STYLE.panel(ctx, x, y, w, h, fill, r, true); ctx.save(); ctx.beginPath(); ctx.roundRect(x + 14, y + 14, w, h, r == null ? 18 : r); ctx.fillStyle = C.ink; ctx.fill(); ctx.restore(); box(ctx, x, y, w, h, fill, r); }
   // the four AO3-style symbol squares, used as FicWrapped's mark
-  function squares(ctx, x, y, s, cols) { (cols || [C.mint, C.sun, C.coral, C.violet]).forEach((c, i) => { const xx = x + (i % 2) * (s + 8), yy = y + Math.floor(i / 2) * (s + 8); ctx.fillStyle = c; ctx.fillRect(xx, yy, s, s); ctx.lineWidth = 4; ctx.strokeStyle = C.ink; ctx.strokeRect(xx, yy, s, s); }); }
+  function squares(ctx, x, y, s, cols) { if (STYLE && STYLE.mark) return STYLE.mark(ctx, x, y, s); (cols || [C.mint, C.sun, C.coral, C.violet]).forEach((c, i) => { const xx = x + (i % 2) * (s + 8), yy = y + Math.floor(i / 2) * (s + 8); ctx.fillStyle = c; ctx.fillRect(xx, yy, s, s); ctx.lineWidth = 4; ctx.strokeStyle = C.ink; ctx.strokeRect(xx, yy, s, s); }); }
 
-  function frame(ctx, bg, fg, st, opts, idx, total, deco) {
+  const headline = (st, opts) => `${opts.user ? opts.user + "'s " : ""}${st.year === "all" ? "all-time" : st.year} AO3 Wrapped${st.kind === "writer" ? ": Writer's Edition" : ""}`;
+  function frame(ctx, bg, fg, st, opts, idx, total, deco, k) {
+    if (STYLE && STYLE.frame) { STYLE.frame(ctx, k); return; }
     ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
     if (deco) { ctx.save(); try { deco(); } catch (e) { /* a pattern is decoration: the card still draws without it */ } ctx.restore(); }
     ctx.fillStyle = fg; ctx.textBaseline = "alphabetic";
-    const head = `${opts.user ? opts.user + "'s " : ""}${st.year === "all" ? "all-time" : st.year} AO3 Wrapped${st.kind === "writer" ? ": Writer's Edition" : ""}`;
+    const head = headline(st, opts);
     fit(ctx, head, W - 2 * M, 34, 600, D, 24); ctx.fillText(head, M, 120);
     if (total) { // progress ticks like a story
       const tw = (W - 2 * M - (total - 1) * 8) / total;
@@ -125,8 +141,15 @@
     squares(ctx, W - M - 64, H - 122, 28);
   }
 
+  // a card's title: at most two lines; one: a single line, shrunk to fit
+  function heading(ctx, str, y, one) {
+    if (STYLE && STYLE.heading) return STYLE.heading(ctx, str, y, CUR, one);
+    if (one) { fit(ctx, str, W - 2 * M, 96, 800, D, 60); ctx.fillText(str, M, y); return y + 100; }
+    font(ctx, 96, 800, D); return text(ctx, str, M, y, W - 2 * M, 100, 2);
+  }
   function rankList(ctx, list, y, fg, accent, opts) {
     const max = list[0] ? list[0].n : 1; const o = Object.assign({ n: 5, label: x => x.name, unit: "fic", size: 54 }, opts || {});
+    if (STYLE && STYLE.rank) return STYLE.rank(ctx, list, y, fg, accent, o, CUR);
     list.slice(0, o.n).forEach((x, i) => {
       ctx.fillStyle = fg; font(ctx, 44, 800, D); ctx.fillText(String(i + 1), M, y + 50);
       font(ctx, o.size, 700, D); const ty = text(ctx, o.label(x), M + 80, y + 50, W - 2 * M - 80, o.size * 1.08, 2);
@@ -160,23 +183,23 @@
       return C.ink;
     },
     fandoms(ctx, st) {
-      ctx.fillStyle = C.ink; font(ctx, 96, 800, D); text(ctx, "Where you lived", M, 330, W - 2 * M, 100, 2);
+      ctx.fillStyle = C.ink; heading(ctx, "Where you lived", 330);
       font(ctx, 40, 400, S, true); ctx.fillText(`${st.fandoms.length} fandom${st.fandoms.length === 1 ? "" : "s"} this year`, M, 420);
       rankList(ctx, st.fandoms, 520, C.ink, C.paper, { label: x => x.short });
       return C.sun;
     },
     ships(ctx, st) {
-      ctx.fillStyle = C.ink; font(ctx, 96, 800, D); text(ctx, "The ships you sailed", M, 330, W - 2 * M, 100, 2);
+      ctx.fillStyle = C.ink; heading(ctx, "The ships you sailed", 330);
       rankList(ctx, st.ships, 560, C.ink, C.paper, { size: 50 });
       return C.coral;
     },
     characters(ctx, st) {
-      ctx.fillStyle = C.ink; font(ctx, 96, 800, D); text(ctx, "Who you kept coming back to", M, 330, W - 2 * M, 100, 2);
+      ctx.fillStyle = C.ink; heading(ctx, "Who you kept coming back to", 330);
       rankList(ctx, st.chars, 560, C.ink, C.paper);
       return C.mint;
     },
     tags(ctx, st) {
-      ctx.fillStyle = C.ink; fit(ctx, "Your tags, wrangled", W - 2 * M, 96, 800, D, 60); ctx.fillText("Your tags, wrangled", M, 330);
+      ctx.fillStyle = C.ink; heading(ctx, "Your tags, wrangled", 330, true);
       font(ctx, 40, 400, S, true); ctx.fillText(st.kind === "writer" ? "The additional tags you used most" : "The additional tags you read most", M, 420);
       const list = st.tags.slice(0, 14); const max = list[0] ? list[0].n : 1;
       let x = M, y = 560;
@@ -197,7 +220,7 @@
       return C.lilac;
     },
     ratings(ctx, st) {
-      ctx.fillStyle = C.paper; font(ctx, 96, 800, D); text(ctx, "How spicy was your year?", M, 330, W - 2 * M, 100, 2);
+      ctx.fillStyle = C.paper; heading(ctx, "How spicy was your year?", 330);
       const max = Math.max(1, ...st.ratings.map(r => r.n)); let y = 620;
       st.ratings.forEach(r => {
         ctx.fillStyle = RCOL[r.name]; ctx.fillRect(M, y - 54, 64, 64); ctx.lineWidth = 4; ctx.strokeStyle = C.paper; ctx.strokeRect(M, y - 54, 64, 64);
@@ -212,7 +235,7 @@
     },
     reread(ctx, st) {
       const w = st.reread;
-      ctx.fillStyle = C.paper; font(ctx, 96, 800, D); text(ctx, "The one you couldn't put down", M, 330, W - 2 * M, 100, 2);
+      ctx.fillStyle = C.paper; heading(ctx, "The one you couldn't put down", 330);
       font(ctx, 64, 600, S, true); const tl = Math.min(4, lines(ctx, w.t, W - 2 * M - 100, 4).length);
       const boxH = 360 + tl * 76;
       sticker(ctx, M, 560, W - 2 * M, boxH, C.paper);
@@ -226,7 +249,7 @@
     },
     longhaul(ctx, st) {
       const w = st.longest;
-      ctx.fillStyle = C.ink; font(ctx, 96, 800, D); ctx.fillText("The long haul", M, 330);
+      ctx.fillStyle = C.ink; heading(ctx, "The long haul", 330, true);
       font(ctx, 40, 400, S, true); ctx.fillText("Your longest fic this year", M, 420);
       fit(ctx, fmt(w.w), W - 2 * M, 220, 800, D, 100); ctx.fillText(fmt(w.w), M - 6, 640);
       font(ctx, 48, 600, D); ctx.fillText("words", M, 710);
@@ -239,7 +262,7 @@
       return C.sun;
     },
     months(ctx, st) {
-      ctx.fillStyle = C.ink; font(ctx, 96, 800, D); ctx.fillText("Your reading year", M, 330);
+      ctx.fillStyle = C.ink; heading(ctx, "Your reading year", 330, true);
       const b = st.busiest; font(ctx, 44, 400, S, true); text(ctx, `${MONTHS_LONG[b]} was your biggest month, with ${fmt(st.months[b])} fic${st.months[b] === 1 ? "" : "s"}.`, M, 430, W - 2 * M, 56, 2);
       const max = Math.max(1, ...st.months); const bw = (W - 2 * M) / 12; const base = 1500, hgt = 820;
       st.months.forEach((n, i) => {
@@ -321,7 +344,7 @@
       return C.ink;
     },
     wreach(ctx, st) {
-      ctx.fillStyle = C.ink; font(ctx, 96, 800, D); text(ctx, "Your readers showed up", M, 330, W - 2 * M, 100, 2);
+      ctx.fillStyle = C.ink; heading(ctx, "Your readers showed up", 330);
       const rows = [[st.hits, st.hits === 1 ? "hit" : "hits"], [st.kudos, "kudos"], [st.comments, st.comments === 1 ? "comment thread" : "comment threads"], [st.bookmarks, st.bookmarks === 1 ? "bookmark" : "bookmarks"]];
       if (st.subs) rows.push([st.subs, st.subs === 1 ? "subscription" : "subscriptions"]);
       let y = 640;
@@ -338,7 +361,7 @@
     },
     wtop(ctx, st) {
       const w = st.topHits;
-      ctx.fillStyle = C.paper; font(ctx, 96, 800, D); text(ctx, "Your most-read work", M, 330, W - 2 * M, 100, 2);
+      ctx.fillStyle = C.paper; heading(ctx, "Your most-read work", 330);
       const yb = workBox(ctx, w, 520, C.paper) - 40;
       ctx.fillStyle = C.paper; fit(ctx, fmt(w.h), W - 2 * M, 200, 800, D, 90); ctx.fillText(fmt(w.h), M - 6, yb + 260);
       font(ctx, 52, 600, D); ctx.fillText(w.h === 1 ? "hit" : "hits", M, yb + 330);
@@ -348,7 +371,7 @@
     },
     wloved(ctx, st) {
       const w = st.loved; const r = Math.round(w.k / w.h * 1000) / 10;
-      ctx.fillStyle = C.ink; font(ctx, 96, 800, D); text(ctx, "The one they loved most", M, 330, W - 2 * M, 100, 2);
+      ctx.fillStyle = C.ink; heading(ctx, "The one they loved most", 330);
       const yb = workBox(ctx, w, 520, C.paper) - 40;
       ctx.fillStyle = C.ink; font(ctx, 200, 800, D); ctx.fillText(String(r), M - 6, yb + 260);
       font(ctx, 52, 600, D); ctx.fillText("kudos per 100 hits", M, yb + 330);
@@ -357,18 +380,18 @@
       return C.coral;
     },
     wfandoms(ctx, st) {
-      ctx.fillStyle = C.ink; font(ctx, 96, 800, D); text(ctx, "Where you wrote", M, 330, W - 2 * M, 100, 2);
+      ctx.fillStyle = C.ink; heading(ctx, "Where you wrote", 330);
       font(ctx, 40, 400, S, true); ctx.fillText(`${plural(st.fandoms.length, "fandom")} ${st.year === "all" ? "so far" : "this year"}`, M, 420);
       rankList(ctx, st.fandoms, 520, C.ink, C.paper, { label: x => x.short, unit: "work" });
       return C.sun;
     },
     wships(ctx, st) {
-      ctx.fillStyle = C.ink; font(ctx, 96, 800, D); text(ctx, "The ships you wrote", M, 330, W - 2 * M, 100, 2);
+      ctx.fillStyle = C.ink; heading(ctx, "The ships you wrote", 330);
       rankList(ctx, st.ships, 560, C.ink, C.paper, { size: 50, unit: "work" });
       return C.coral;
     },
     wchars(ctx, st) {
-      ctx.fillStyle = C.ink; font(ctx, 96, 800, D); text(ctx, "Who you wrote about", M, 330, W - 2 * M, 100, 2);
+      ctx.fillStyle = C.ink; heading(ctx, "Who you wrote about", 330);
       rankList(ctx, st.chars, 560, C.ink, C.paper, { unit: "work" });
       return C.mint;
     },
@@ -429,26 +452,29 @@
   function draw(canvas, id, st, opts) {
     opts = opts || {};
     canvas.width = W; canvas.height = H;
-    const ctx = canvas.getContext("2d");
+    const ctx = canvas.getContext("2d"); guard(ctx);
     const ids = plan(st); const idx = ids.indexOf(id);
     usePalette(opts.palette);
     try {
       // draw content first on a scratch canvas to learn its background colour, then compose.
       // One scratch canvas is reused (setting its size clears it): iOS Safari caps total canvas memory.
       const tmp = scratch || (scratch = document.createElement("canvas")); tmp.width = W; tmp.height = H;
-      const t = tmp.getContext("2d");
-      const bg = CARDS[id](t, st, opts);
+      const t = tmp.getContext("2d"); guard(t);
+      const k = CUR = { id, st, opts, idx, total: ids.length, head: headline(st, opts), rnd: rng(id + ":" + opts.palette) };
+      const bg = ((STYLE && STYLE.cards && STYLE.cards[id]) || CARDS[id])(t, st, opts, k);
       const fg = bg === C.ink || bg === C.violet ? C.paper : C.ink;
-      const pat = THEMES[opts.palette] && THEMES[opts.palette].pattern, slot = pat && SLOTS.find(k => C[k] === bg);
-      frame(ctx, bg, fg, st, opts, idx, ids.length, slot ? () => pattern(ctx, pat, slot, id + ":" + opts.palette) : null);
+      Object.assign(k, { bg, fg, slot: SLOTS.find(s => C[s] === bg) });
+      const pat = THEMES[opts.palette] && THEMES[opts.palette].pattern, slot = pat && k.slot;
+      frame(ctx, bg, fg, st, opts, idx, ids.length, slot ? () => pattern(ctx, pat, slot, id + ":" + opts.palette) : null, k);
       ctx.drawImage(tmp, 0, 0);
+      if (STYLE && STYLE.over) { ctx.save(); STYLE.over(ctx, k); ctx.restore(); }
       if (opts.preview) { // three slanted rows, light fill with a dark outline, like the poster preview
         ctx.save(); ctx.translate(W / 2, H / 2); ctx.rotate(-Math.PI / 3); ctx.textAlign = "center";
         font(ctx, 210, 800, D); ctx.lineWidth = 8; ctx.fillStyle = C.paper; ctx.strokeStyle = C.ink;
         [[0, -380], [0, 0], [0, 380]].forEach(([x, y]) => { ctx.globalAlpha = 0.34; ctx.fillText("PREVIEW", x, y); ctx.globalAlpha = 0.4; ctx.strokeText("PREVIEW", x, y); });
         ctx.restore();
       }
-    } finally { usePalette("original"); }
+    } finally { usePalette("original"); CUR = null; }
     return canvas;
   }
 
@@ -523,5 +549,8 @@
     return new Blob(parts, { type: "application/pdf" });
   }
 
-  root.FWCards = { W, H, plan, draw, poster, pdfFromCanvas, C, RSHORT, THEMES };
+  // what a style can draw with
+  const K = { heading: (...a) => { const s = STYLE; STYLE = null; try { return heading(...a); } finally { STYLE = s; } }, W, H, M, C, BASE, get D() { return D; }, get S() { return S; }, font, lines, text, fit, box, sticker, squares, fmt, plural, rng, mix, contrast, shape, SHAPES,
+    MONTHS, MONTHS_LONG, RCOL, RSHORT, CARDS, rankList: (...a) => { const s = STYLE; STYLE = null; try { return rankList(...a); } finally { STYLE = s; } } };
+  root.FWCards = { W, H, plan, draw, poster, pdfFromCanvas, C, RSHORT, THEMES, STYLES, K, addStyle(key, def) { STYLES[key] = def; } };
 })(typeof self !== "undefined" ? self : this);
