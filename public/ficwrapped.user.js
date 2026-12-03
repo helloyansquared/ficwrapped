@@ -449,7 +449,7 @@ function ficwrappedStart() {
     if (window.FW && window.FW.parseReadingsDoc && window.FW.parseStatsDoc && window.FW.pageKind) return Promise.resolve();
     return new Promise(function (res, rej) {
       var s = document.createElement("script");
-      s.src = SITE + "core.js?v=7bc2f4de";
+      s.src = SITE + "core.js?v=b7c67a45";
       s.onload = res; s.onerror = function () { rej(new Error("core")); };
       document.head.appendChild(s);
     });
