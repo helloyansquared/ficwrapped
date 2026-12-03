@@ -217,7 +217,7 @@ footer a{color:#fff}
       <div class="themes" id="themes">
         <span class="th-l" id="thLabel">Card colours</span>
         <div class="th-row" id="thRow" role="group" aria-labelledby="thLabel"></div>
-        <small class="th-note" id="thNote">Original is free. Five more come with the Supporter Pack: tap one to preview it on your cards.</small>
+        <small class="th-note" id="thNote">Original is free. More colours, some with patterns, come with the Supporter Pack: tap one to preview it on your cards.</small>
       </div>
       <div class="ctrls">
         <button class="btn" id="share" type="button">Share this card</button>
@@ -230,14 +230,14 @@ footer a{color:#fff}
         <p>The <b id="thName">extra</b> colours come with the Supporter Pack. Your cards are free in the original colours.</p>
         <div class="ctrls"><button class="btn plain" id="thFree" type="button">Save in original colours (free)</button><a class="btn violet" id="thBuy" href="#" target="_blank" rel="noopener">Unlock all colours · $3.99</a></div>
       </div>
-      <p class="nudge" id="nudge" hidden>Want your cards in five more colours and without the web address, plus a print-ready poster of your year? <a href="#pack" id="nudgeGo">Supporter Pack, $3.99</a></p>
+      <p class="nudge" id="nudge" hidden>Want your cards in more colours and patterns and without the web address, plus a print-ready poster of your year? <a href="#pack" id="nudgeGo">Supporter Pack, $3.99</a></p>
       <div class="thumbs" id="thumbs" aria-label="All cards"></div>
       <div class="pack" id="pack">
         <div class="pv">
           <button class="pv-img" id="pvZoom" type="button" aria-expanded="false" aria-label="Preview of your poster. Press to make it bigger."><canvas id="pvCanvas" width="1240" height="1754"></canvas><span class="pv-cap" id="pvCap">Preview · tap to enlarge</span></button>
           <div class="pv-txt">
             <h3>Your Wrapped as a poster</h3>
-            <p class="buy">Your Wrapped is free and always will be: every card, in the original colours. If it made you smile, the $3.99 Supporter Pack adds five more card colours, this poster of your own numbers, ready to print on A4 (PDF and PNG, three colours), and every card without the web address.</p>
+            <p class="buy">Your Wrapped is free and always will be: every card, in the original colours. If it made you smile, the $3.99 Supporter Pack adds more card colours and patterns, this poster of your own numbers, ready to print on A4 (PDF and PNG, three colours), and every card without the web address.</p>
             <p class="pro-note">Thank you for supporting FicWrapped! Pick card colours above, and save your poster here. Your cards no longer carry the web address.</p>
             <p><label class="sr" for="theme">Poster colour</label><select id="theme" class="btn plain" style="box-shadow:none"><option value="violet">Violet poster</option><option value="ink">Ink poster</option><option value="paper">Paper poster</option></select></p>
             <div class="buy"><a class="btn violet" id="buy" href="#" target="_blank" rel="noopener">Get the Supporter Pack · $3.99</a></div>
@@ -517,7 +517,7 @@ function buildThemes() {
   });
   $("thNote").textContent = pro ? "Thank you! Every colour is yours." : paid()
     ? `Previewing ${FWCards.THEMES[palette].label}. Unlock it with the Supporter Pack, or save in the original colours for free.`
-    : "Original is free. Five more come with the Supporter Pack: tap one to preview it on your cards.";
+    : "Original is free. More colours, some with patterns, come with the Supporter Pack: tap one to preview it on your cards.";
 }
 function pickTheme(name, later) {
   palette = FWCards.THEMES[name] ? name : "original";

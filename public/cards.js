@@ -7,11 +7,19 @@
   // Card colours. "original" is free; the others come with the Supporter Pack. Every palette gives each slot the same job:
   // ink and violet are dark (cards on them get light text), paper, sun, coral, mint and lilac are light (ink text on them),
   // hot is the coral used as text on lilac (tags card). The AO3 rating colours (G, T, Mt, E, NR) never change.
-  // Contrast checked 2026-12-02: paper on violet >= 6, ink on every light slot >= 7, hot on lilac >= 3.6.
+  // Contrast for every Pack colour is checked in test/core.test.js (light text on ink / violet, ink on the light slots, tag colours on lilac).
+  // pattern (some Pack colours): tex = shapes scattered faintly over the whole card, in a tint of the card colour kept light enough
+  // that its text stays readable; edge = bolder shapes in the side margins only (x < 80 and x > 1000), where card content never goes.
   const BASE = Object.assign({}, C);
   const THEMES = {
     original:  { label: "Original",  free: true, c: {} },
-    midnight:  { label: "Midnight",  c: { ink: "#0f1630", paper: "#f8f4ea", violet: "#2b3d7a", sun: "#f4c74f", coral: "#f2917f", mint: "#8fd8c4", lilac: "#e2e6f5", hot: "#c0553f" } },
+    starlit:   { label: "Starlit",   c: { ink: "#0e1430", violet: "#1f2c63", paper: "#fbf6e8", sun: "#f4d06f", coral: "#f3b5a3", mint: "#a9dacd", lilac: "#e4e5f5", hot: "#a9452d" },
+      pattern: { tex: [["sparkle", 30], ["dot", 7], ["dot", 5]], step: 150, k: 0.12, edge: [["sparkle", 48], ["dot", 9], ["sparkle", 30], ["star", 20]], dark: ["sun", "paper"], light: ["violet", "hot"] } },
+    firstsnow: { label: "First Snow", c: { ink: "#10243a", violet: "#2a5782", paper: "#fcfdff", sun: "#f1e3b8", coral: "#f4c1c8", mint: "#cbe7ee", lilac: "#e3eaf6", hot: "#a3304a" },
+      pattern: { tex: [["snow", 36], ["dot", 8]], step: 160, k: 0.12, edge: [["snow", 46], ["dot", 10], ["snow", 30], ["dot", 7]], dark: ["paper", "mint"], light: ["violet", "hot"] } },
+    lovestruck: { label: "Lovestruck", c: { ink: "#35101f", violet: "#a3204f", paper: "#fff7f8", sun: "#ffd9b2", coral: "#ffb7c7", mint: "#c9ecdc", lilac: "#fde3ee", hot: "#c2185b" },
+      pattern: { tex: [["heart", 28], ["dot", 6]], step: 150, k: 0.12, edge: [["heart", 46], ["dot", 9], ["heart", 30], ["heart", 20]], dark: ["coral", "paper"], light: ["hot", "violet"] } },
+    midnight:  { label: "Midnight",  c:{ ink: "#0f1630", paper: "#f8f4ea", violet: "#2b3d7a", sun: "#f4c74f", coral: "#f2917f", mint: "#8fd8c4", lilac: "#e2e6f5", hot: "#c0553f" } },
     sorbet:    { label: "Sorbet",    c: { ink: "#35213f", paper: "#fffaf5", violet: "#7d4aa3", sun: "#ffe08c", coral: "#ffa99c", mint: "#b4ebd0", lilac: "#f2e7ff", hot: "#c4475e" } },
     forest:    { label: "Forest",    c: { ink: "#17291f", paper: "#fbf7ec", violet: "#2f5f45", sun: "#efc865", coral: "#e7a07a", mint: "#b4d9a3", lilac: "#e8efdd", hot: "#b0552e" } },
     rose:      { label: "Rose",      c: { ink: "#2f1121", paper: "#fff6f4", violet: "#8e2c57", sun: "#f8d391", coral: "#f2a0a6", mint: "#abdcca", lilac: "#f9e3e8", hot: "#c03a52" } },
@@ -19,6 +27,62 @@
   };
   Object.values(THEMES).forEach(t => { t.swatch = [t.c.violet || BASE.violet, t.c.sun || BASE.sun, t.c.coral || BASE.coral, t.c.mint || BASE.mint]; });
   function usePalette(name) { Object.assign(C, BASE, (THEMES[name] || THEMES.original).c); }
+
+  // ── patterns ── shapes are SVG paths in a 24×24 box centred on 0,0, drawn at size/26 like the design proposals
+  const SHAPES = {
+    sparkle: { d: "M0 -12C1.2 -3.6 3.6 -1.2 12 0C3.6 1.2 1.2 3.6 0 12C-1.2 3.6 -3.6 1.2 -12 0C-3.6 -1.2 -1.2 -3.6 0 -12Z" },
+    dot: { d: "M-12 0a12 12 0 1 0 24 0a12 12 0 1 0 -24 0Z" },
+    star: { d: "M0 -12L3.06 -4.21L11.41 -3.71L4.95 1.61L7.05 9.71L0 5.2L-7.05 9.71L-4.95 1.61L-11.41 -3.71L-3.06 -4.21Z" },
+    heart: { d: "M0 10.5C-3 8 -12 2.5 -12 -3.5C-12 -8 -8.5 -10.5 -5.5 -10.5C-3 -10.5 -1 -9 0 -7C1 -9 3 -10.5 5.5 -10.5C8.5 -10.5 12 -8 12 -3.5C12 2.5 3 8 0 10.5Z" },
+    snow: { stroke: 1.9, d: "M0 0L11 0M6 0L8.93 -2.73M6 0L8.93 2.73M0 0L5.5 9.53M3 5.2L6.82 6.37M3 5.2L2.1 9.09M0 0L-5.5 9.53M-3 5.2L-2.1 9.09M-3 5.2L-6.82 6.37M0 0L-11 0M-6 0L-8.93 2.73M-6 0L-8.93 -2.73M0 0L-5.5 -9.53M-3 -5.2L-6.82 -6.37M-3 -5.2L-2.1 -9.09M0 0L5.5 -9.53M3 -5.2L2.1 -9.09M3 -5.2L6.82 -6.37" }
+  };
+  const SLOTS = ["ink", "violet", "paper", "sun", "coral", "mint", "lilac"];
+  const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+  const lum = h => { const c = rgb(h).map(v => v / 255).map(v => v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4); return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; };
+  const contrast = (a, b) => { const p = lum(a), q = lum(b); return (Math.max(p, q) + 0.05) / (Math.min(p, q) + 0.05); };
+  const mix = (a, b, t) => { const x = rgb(a), y = rgb(b); return "#" + x.map((v, i) => Math.round(v + (y[i] - v) * t).toString(16).padStart(2, "0")).join(""); };
+  // the text colours that sit on each card colour, and the contrast each needs
+  function textsOn(slot) {
+    if (slot === "ink") return [[C.paper, 4.5], [C.sun, 4.5]];
+    if (slot === "violet") return [[C.paper, 4.5]];
+    if (slot === "lilac") return [[C.ink, 4.5], [C.violet, 3], [C.hot, 3]];
+    return [[C.ink, 4.5]];
+  }
+  // texture colour: the card colour moved toward its text colour, at most k of the way and only as far as its text stays readable
+  function texColour(slot, k) {
+    const bg = C[slot], fg = slot === "ink" || slot === "violet" ? C.paper : C.ink;
+    for (let t = k; t > 0.005; t = Math.round((t - 0.01) * 100) / 100) { const c = mix(bg, fg, t); if (textsOn(slot).every(([tc, need]) => contrast(tc, c) >= need)) return c; }
+    return null;
+  }
+  // seeded, so a card looks the same in the preview, the thumbnails and the saved image
+  function rng(seed) {
+    let s = 0; for (const ch of seed) s = (Math.imul(s, 31) + ch.charCodeAt(0)) | 0;
+    return () => { s = (s + 0x6D2B79F5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  }
+  function shape(ctx, name, x, y, size, rot, col) {
+    const sh = SHAPES[name]; const p = sh.p || (sh.p = new Path2D(sh.d));
+    ctx.save(); ctx.translate(x, y); ctx.rotate(rot * Math.PI / 180); ctx.scale(size / 26, size / 26);
+    if (sh.stroke) { ctx.strokeStyle = col; ctx.lineWidth = sh.stroke; ctx.lineCap = "round"; ctx.lineJoin = "round"; ctx.stroke(p); }
+    else { ctx.fillStyle = col; ctx.fill(p); }
+    ctx.restore();
+  }
+  function pattern(ctx, pat, slot, seed) {
+    const r = rng(seed), u = (a, b) => a + (b - a) * r(), ri = (a, b) => Math.floor(u(a, b + 1));
+    const col = texColour(slot, pat.k), s = pat.step;
+    let n = 0;
+    if (col) for (let gy = 0; gy <= Math.floor(H / s); gy++) for (let gx = 0; gx <= Math.floor(W / s); gx++) {
+      const x = gx * s + (gy % 2 ? s / 2 : 0) + u(-s * 0.22, s * 0.22), y = gy * s + 40 + u(-s * 0.22, s * 0.22);
+      const [name, size] = pat.tex[n++ % pat.tex.length]; shape(ctx, name, x, y, size, ri(-30, 30), col);
+    }
+    const dark = slot === "ink" || slot === "violet";
+    let cols = (dark ? pat.dark : pat.light).map(k => C[k]).filter(c => contrast(c, C[slot]) >= 1.35);
+    if (!cols.length) cols = [dark ? C.paper : C.ink];
+    n = 0;
+    for (const side of [0, 1]) for (let y = 190 + side * 60; y < 1780; y += 112) {
+      const [name, size] = pat.edge[n % pat.edge.length];
+      shape(ctx, name, (side ? W - 40 : 40) + u(-10, 10), y + u(-14, 14), size, ri(-28, 28), cols[Math.floor(n / 2) % cols.length]); n++;
+    }
+  }
   const D = '"Bricolage Grotesque", system-ui, sans-serif', S = 'Literata, Georgia, serif';
   const fmt = n => Number(n || 0).toLocaleString("en-US");
   const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
@@ -45,8 +109,9 @@
   // the four AO3-style symbol squares, used as FicWrapped's mark
   function squares(ctx, x, y, s, cols) { (cols || [C.mint, C.sun, C.coral, C.violet]).forEach((c, i) => { const xx = x + (i % 2) * (s + 8), yy = y + Math.floor(i / 2) * (s + 8); ctx.fillStyle = c; ctx.fillRect(xx, yy, s, s); ctx.lineWidth = 4; ctx.strokeStyle = C.ink; ctx.strokeRect(xx, yy, s, s); }); }
 
-  function frame(ctx, bg, fg, st, opts, idx, total) {
+  function frame(ctx, bg, fg, st, opts, idx, total, deco) {
     ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+    if (deco) { ctx.save(); try { deco(); } catch (e) { /* a pattern is decoration: the card still draws without it */ } ctx.restore(); }
     ctx.fillStyle = fg; ctx.textBaseline = "alphabetic";
     const head = `${opts.user ? opts.user + "'s " : ""}${st.year === "all" ? "all-time" : st.year} AO3 Wrapped${st.kind === "writer" ? ": Writer's Edition" : ""}`;
     fit(ctx, head, W - 2 * M, 34, 600, D, 24); ctx.fillText(head, M, 120);
@@ -374,7 +439,8 @@
       const t = tmp.getContext("2d");
       const bg = CARDS[id](t, st, opts);
       const fg = bg === C.ink || bg === C.violet ? C.paper : C.ink;
-      frame(ctx, bg, fg, st, opts, idx, ids.length);
+      const pat = THEMES[opts.palette] && THEMES[opts.palette].pattern, slot = pat && SLOTS.find(k => C[k] === bg);
+      frame(ctx, bg, fg, st, opts, idx, ids.length, slot ? () => pattern(ctx, pat, slot, id + ":" + opts.palette) : null);
       ctx.drawImage(tmp, 0, 0);
       if (opts.preview) { // three slanted rows, light fill with a dark outline, like the poster preview
         ctx.save(); ctx.translate(W / 2, H / 2); ctx.rotate(-Math.PI / 3); ctx.textAlign = "center";

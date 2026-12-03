@@ -41,7 +41,7 @@
     if (window.FW && window.FW.parseReadingsDoc && window.FW.parseStatsDoc && window.FW.pageKind) return Promise.resolve();
     return new Promise(function (res, rej) {
       var s = document.createElement("script");
-      s.src = SITE + "core.js?v=5f93e458";
+      s.src = SITE + "core.js?v=2a1e73bd";
       s.onload = res; s.onerror = function () { rej(new Error("core")); };
       document.head.appendChild(s);
     });

@@ -234,7 +234,10 @@ assert.ok(!pa.drawn.some(t => /all-time|PREVIEW|Words count/.test(t)));
 // card colours (Supporter Pack): a Pack colour previewed is stamped PREVIEW, the palette is put back after every draw,
 // and every palette keeps each slot's job readable (light text on ink / violet, ink text on the light slots).
 {
-  const mk = () => { const c = fakeCanvas(); const ctx = c.getContext(); ctx.drawImage = () => {}; return c; };
+  // patterns draw Path2D shapes: the stand-in records which paths were filled or stroked, and where each shape was moved to
+  globalThis.Path2D = class { constructor(d) { this.d = d; } };
+  const mk = () => { const c = fakeCanvas(); const ctx = c.getContext(); ctx.drawImage = () => {}; ctx.scale = () => {}; ctx.shapes = []; ctx.moves = [];
+    ctx.fill = p => { if (p) ctx.shapes.push(p.d); }; ctx.stroke = p => { if (p) ctx.shapes.push(p.d); }; ctx.translate = (x, y) => ctx.moves.push([x, y]); return c; };
   globalThis.document = { createElement: () => mk() };
   const base = Object.assign({}, FWCards.C);
   const a = mk(); FWCards.draw(a, "tags", st, { palette: "midnight", preview: true });
@@ -244,10 +247,27 @@ assert.ok(!pa.drawn.some(t => /all-time|PREVIEW|Words count/.test(t)));
   assert.ok(!b.drawn.includes("PREVIEW") && b.drawn.includes("FicWrapped") && !b.drawn.includes("ficwrapped.yansquared.com"));
   const o = mk(); FWCards.draw(o, "cover", st, {});
   assert.ok(!o.drawn.includes("PREVIEW") && o.drawn.includes("ficwrapped.yansquared.com"));
+  // a pattern is decoration: if the browser can't make the shapes, the card still draws (Lovestruck's heart isn't cached yet here)
+  const NoPath = globalThis.Path2D; delete globalThis.Path2D;
+  const lv = mk(); FWCards.draw(lv, "cover", st, { palette: "lovestruck", preview: true });
+  assert.ok(lv.drawn.includes("ficwrapped.yansquared.com") && lv.drawn.includes("PREVIEW"));
+  globalThis.Path2D = NoPath;
+  // the free colours draw no pattern; a patterned colour draws the same shapes in the same places every time (preview = saved image)
+  ["cover", "fandoms", "tags", "months"].forEach(id => { const c = mk(); FWCards.draw(c, id, st, {}); assert.strictEqual(c.getContext().shapes.length, 0, "original: " + id); });
+  const m = mk(); FWCards.draw(m, "fandoms", st, { palette: "midnight" }); assert.strictEqual(m.getContext().shapes.length, 0);
+  const s1 = mk(), s2 = mk(), s3 = mk();
+  FWCards.draw(s1, "fandoms", st, { palette: "starlit" }); FWCards.draw(s2, "fandoms", st, { palette: "starlit", preview: true }); FWCards.draw(s3, "ships", st, { palette: "starlit" });
+  assert.ok(s1.getContext().shapes.length > 100);
+  assert.deepStrictEqual(s1.getContext().moves, s2.getContext().moves.slice(0, s1.getContext().moves.length));
+  assert.notDeepStrictEqual(s1.getContext().moves, s3.getContext().moves.slice(0, s1.getContext().moves.length));
+  // the bold shapes come after the texture (13 rows of 8 at Starlit's 150 px step) and stay in the side margins, clear of the content (96 to 984)
+  const edge = s1.getContext().moves.slice(13 * 8);
+  assert.ok(edge.length > 20 && edge.every(([x, y]) => (x >= 30 && x <= 50 || x >= 1030 && x <= 1050) && y > 150 && y < 1800), "edge shapes in the margins");
+  for (const name of ["firstsnow", "lovestruck"]) for (const id of FWCards.plan(st).concat(FWCards.plan(ws))) { const c = mk(); FWCards.draw(c, id, id[0] === "w" ? ws : st, { palette: name }); assert.ok(c.getContext().shapes.length > 50, name + " " + id); }
   delete globalThis.document;
   const lum = h => { const c = [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255).map(v => v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4); return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; };
   const cr = (x, y) => { const p = lum(x), q = lum(y); return (Math.max(p, q) + 0.05) / (Math.min(p, q) + 0.05); };
-  assert.ok(FWCards.THEMES.original.free && Object.values(FWCards.THEMES).filter(t => !t.free).length === 5);
+  assert.ok(FWCards.THEMES.original.free && Object.values(FWCards.THEMES).filter(t => !t.free).length === 8);
   for (const [name, t] of Object.entries(FWCards.THEMES)) {
     if (t.free) continue;
     const p = Object.assign({}, base, t.c);
