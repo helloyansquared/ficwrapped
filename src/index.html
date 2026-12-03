@@ -238,7 +238,7 @@ footer a{color:#fff}
           <button class="pv-img" id="pvZoom" type="button" aria-expanded="false" aria-label="Preview of your poster. Press to make it bigger."><canvas id="pvCanvas" width="1240" height="1754"></canvas><span class="pv-cap" id="pvCap">Preview · tap to enlarge</span></button>
           <div class="pv-txt">
             <h3>Your Wrapped as a poster</h3>
-            <p class="buy">Your Wrapped is free and always will be: every card, in the original colours. If it made you smile, the $3.99 Supporter Pack adds ten card styles (Y2K Chrome, Pressed Flowers, Transit Map, Stained Glass, Comic, Holiday Sweater, Tarot, Zine, Library Card and Quest Log), more card colours and patterns, this poster of your own numbers, ready to print on A4 (PDF and PNG, three colours), and every card without the web address.</p>
+            <p class="buy">Your Wrapped is free and always will be: every card, in the original colours. If it made you smile, the $3.99 Supporter Pack adds sixteen card styles (Advent Calendar, Receipt, Cereal Box, Mixtape, Pulp Paperback, Airmail, Y2K Chrome, Pressed Flowers, Transit Map, Stained Glass, Comic, Holiday Sweater, Tarot, Zine, Library Card and Quest Log), more card colours and patterns, this poster of your own numbers, ready to print on A4 (PDF and PNG, three colours), and every card without the web address.</p>
             <p class="pro-note">Thank you for supporting FicWrapped! Pick a card style or colour above, and save your poster here. Your cards no longer carry the web address.</p>
             <p><label class="sr" for="theme">Poster colour</label><select id="theme" class="btn plain" style="box-shadow:none"><option value="violet">Violet poster</option><option value="ink">Ink poster</option><option value="paper">Paper poster</option></select></p>
             <div class="buy"><a class="btn violet" id="buy" href="#" target="_blank" rel="noopener">Get the Supporter Pack · $3.99</a></div>
@@ -499,6 +499,12 @@ function buildWorkList() {
 // Card styles (Supporter Pack) change the type, layout and artwork of every card, not just the colours. They come first
 // in the row, before Original. Each style's script and fonts load the first time it is picked: most people never open one.
 const STYLES = {
+  advent: { label: "Advent Calendar", swatch: ["#c41f30", "#fdf3df", "#2a1913", "#d9962a"] },
+  receipt: { label: "Receipt", swatch: ["#2a4bd0", "#fbfaf6", "#dc3a2c", "#11906a"] },
+  cereal: { label: "Cereal Box", swatch: ["#1f4ccc", "#ffd21a", "#fc4c2e", "#5ccf5c"] },
+  mixtape: { label: "Mixtape", swatch: ["#26406a", "#f5c542", "#c4222f", "#f4eedf"] },
+  pulp: { label: "Pulp Paperback", swatch: ["#a8161b", "#f5c518", "#2a9d95", "#16120f"] },
+  airmail: { label: "Airmail", swatch: ["#d3313a", "#fbf8f1", "#fbf8f1", "#1b4697"] },
   y2k: { label: "Y2K Chrome", swatch: ["#160f3d", "#a3d9ff", "#e0399b", "#d0bcff"] },
   flowers: { label: "Pressed Flowers", swatch: ["#1f3a2e", "#fbf6ec", "#a3405a", "#e0ead9"] },
   transit: { label: "Transit Map", swatch: ["#de3a2e", "#f7f6f1", "#1f62d4", "#118a46"] },

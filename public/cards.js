@@ -19,6 +19,12 @@
       pattern: { tex: [["snow", 36], ["dot", 8]], step: 160, k: 0.12, edge: [["snow", 46], ["dot", 10], ["snow", 30], ["dot", 7]], dark: ["paper", "mint"], light: ["violet", "hot"] } },
     lovestruck: { label: "Lovestruck", c: { ink: "#35101f", violet: "#a3204f", paper: "#fff7f8", sun: "#ffd9b2", coral: "#ffb7c7", mint: "#c9ecdc", lilac: "#fde3ee", hot: "#c2185b" },
       pattern: { tex: [["heart", 28], ["dot", 6]], step: 150, k: 0.12, edge: [["heart", 46], ["dot", 9], ["heart", 30], ["heart", 20]], dark: ["coral", "paper"], light: ["hot", "violet"] } },
+    peppermint: { label: "Peppermint", c: { ink: "#2a0b12", violet: "#b3132f", paper: "#fffcfa", sun: "#d4f1e3", coral: "#ffc2c8", mint: "#a9e5cc", lilac: "#fdecee", hot: "#c4122f" },
+      pattern: { tex: [["swirl", 30], ["candy", 30], ["dot", 6]], step: 150, k: 0.12, edge: [["swirl", 46], ["candy", 46], ["dot", 9], ["swirl", 30]], dark: ["paper", "mint"], light: ["violet", "hot"] } },
+    gingerbread: { label: "Gingerbread", c: { ink: "#2b1a10", violet: "#6e3b1f", paper: "#fff8ee", sun: "#f7d38a", coral: "#f0ae8e", mint: "#d3e7cb", lilac: "#f6e7d8", hot: "#a03c22" },
+      pattern: { tex: [["ginger", 34], ["star", 18], ["dot", 7]], step: 160, k: 0.12, edge: [["ginger", 52], ["heart", 26], ["star", 24], ["dot", 9]], dark: ["sun", "paper"], light: ["violet", "hot"] } },
+    cosmic: { label: "Cosmic", c: { ink: "#140b2b", violet: "#43207a", paper: "#fbf9ff", sun: "#ffe27a", coral: "#ffaab9", mint: "#aef0e0", lilac: "#ece5ff", hot: "#a8327f" },
+      pattern: { tex: [["planet", 34], ["sparkle", 16], ["dot", 6]], step: 160, k: 0.12, edge: [["planet", 52], ["moon", 34], ["sparkle", 26], ["dot", 9]], dark: ["sun", "mint"], light: ["violet", "hot"] } },
     midnight:  { label: "Midnight",  c:{ ink: "#0f1630", paper: "#f8f4ea", violet: "#2b3d7a", sun: "#f4c74f", coral: "#f2917f", mint: "#8fd8c4", lilac: "#e2e6f5", hot: "#c0553f" } },
     sorbet:    { label: "Sorbet",    c: { ink: "#35213f", paper: "#fffaf5", violet: "#7d4aa3", sun: "#ffe08c", coral: "#ffa99c", mint: "#b4ebd0", lilac: "#f2e7ff", hot: "#c4475e" } },
     forest:    { label: "Forest",    c: { ink: "#17291f", paper: "#fbf7ec", violet: "#2f5f45", sun: "#efc865", coral: "#e7a07a", mint: "#b4d9a3", lilac: "#e8efdd", hot: "#b0552e" } },
@@ -48,7 +54,12 @@
     dot: { d: "M-12 0a12 12 0 1 0 24 0a12 12 0 1 0 -24 0Z" },
     star: { d: "M0 -12L3.06 -4.21L11.41 -3.71L4.95 1.61L7.05 9.71L0 5.2L-7.05 9.71L-4.95 1.61L-11.41 -3.71L-3.06 -4.21Z" },
     heart: { d: "M0 10.5C-3 8 -12 2.5 -12 -3.5C-12 -8 -8.5 -10.5 -5.5 -10.5C-3 -10.5 -1 -9 0 -7C1 -9 3 -10.5 5.5 -10.5C8.5 -10.5 12 -8 12 -3.5C12 2.5 3 8 0 10.5Z" },
-    snow: { stroke: 1.9, d: "M0 0L11 0M6 0L8.93 -2.73M6 0L8.93 2.73M0 0L5.5 9.53M3 5.2L6.82 6.37M3 5.2L2.1 9.09M0 0L-5.5 9.53M-3 5.2L-2.1 9.09M-3 5.2L-6.82 6.37M0 0L-11 0M-6 0L-8.93 2.73M-6 0L-8.93 -2.73M0 0L-5.5 -9.53M-3 -5.2L-6.82 -6.37M-3 -5.2L-2.1 -9.09M0 0L5.5 -9.53M3 -5.2L2.1 -9.09M3 -5.2L6.82 -6.37" }
+    snow: { stroke: 1.9, d: "M0 0L11 0M6 0L8.93 -2.73M6 0L8.93 2.73M0 0L5.5 9.53M3 5.2L6.82 6.37M3 5.2L2.1 9.09M0 0L-5.5 9.53M-3 5.2L-2.1 9.09M-3 5.2L-6.82 6.37M0 0L-11 0M-6 0L-8.93 2.73M-6 0L-8.93 -2.73M0 0L-5.5 -9.53M-3 -5.2L-6.82 -6.37M-3 -5.2L-2.1 -9.09M0 0L5.5 -9.53M3 -5.2L2.1 -9.09M3 -5.2L6.82 -6.37" },
+    swirl: { d: "M-12 0a12 12 0 1 0 24 0a12 12 0 1 0 -24 0ZM-8.5 0a8.5 8.5 0 1 1 17 0a8.5 8.5 0 1 1 -17 0ZM0 0C1 -3.5 4.5 -6.5 8.2 -2.6C5 -1.6 2.6 -0.6 0 0ZM0 0C2.5 1.9 3.2 6.4 -1.8 7.9C-1.2 5.1 -0.6 2.6 0 0ZM0 0C-3.5 1.6 -8 0.6 -6.4 -4.6C-4.2 -3 -2.1 -1.5 0 0Z" },
+    candy: { d: "M-5 0L-12 -5.6L-10.4 0L-12 5.6ZM5 0L12 -5.6L10.4 0L12 5.6ZM-6.4 0a6.4 5 0 1 0 12.8 0a6.4 5 0 1 0 -12.8 0Z" },
+    ginger: { d: "M-4.2 -8.3a4.2 4.2 0 1 0 8.4 0a4.2 4.2 0 1 0 -8.4 0ZM-2.6 -4.4L-8.8 -3.2C-11 -2.7 -10.8 0.6 -8.6 0.4L-4 0L-6.4 8.8C-7.1 11.4 -4.5 12.6 -3.3 10.5L0 5.2L3.3 10.5C4.5 12.6 7.1 11.4 6.4 8.8L4 0L8.6 0.4C10.8 0.6 11 -2.7 8.8 -3.2L2.6 -4.4Z" },
+    planet: { d: "M-12.5 0a12.5 3.6 0 1 0 25 0a12.5 3.6 0 1 0 -25 0ZM-9.6 0a9.6 2 0 1 1 19.2 0a9.6 2 0 1 1 -19.2 0ZM-6.6 0a6.6 6.6 0 1 0 13.2 0a6.6 6.6 0 1 0 -13.2 0Z" },
+    moon: { d: "M3 -11.6A12 12 0 1 0 3 11.6A9.2 9.2 0 1 1 3 -11.6Z" },
   };
   const SLOTS = ["ink", "violet", "paper", "sun", "coral", "mint", "lilac"];
   const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
