@@ -123,6 +123,18 @@ code{font:15px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:v
 .th-row button{display:inline-flex;flex-direction:column;align-items:center;gap:4px;padding:6px 6px 4px;border:2px solid var(--ink);border-radius:10px;background:var(--paper);font:inherit;font-size:12px;font-weight:600;color:var(--ink);cursor:pointer;min-width:64px}
 .th-row button[aria-pressed=true]{background:var(--sun);box-shadow:3px 3px 0 var(--ink)}
 .th-row button[aria-busy=true]{opacity:.6;cursor:progress}
+/* phones: the picker is two rows that scroll sideways (styles above, Original and the colours below), so Share and Save stay near the card */
+@media (max-width:600px){
+  .th-l::after{content:" · swipe for more";font-weight:400;color:var(--soft)}
+  .th-row{display:grid;grid-auto-flow:column dense;grid-template-rows:repeat(2,auto);grid-auto-columns:max-content;gap:8px;
+    overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch;
+    padding:2px 48px 8px 2px;max-width:100%;scrollbar-width:none;
+    -webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 44px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 44px),transparent)}
+  .viewer>.side,.themes{min-width:0}
+  .th-row::-webkit-scrollbar{display:none}
+  .th-row button{scroll-snap-align:start}
+  .th-row button[data-kind=style]{grid-row:1}.th-row button[data-kind=colour]{grid-row:2}
+}
 .th-sw{display:grid;grid-template-columns:1fr 1fr;width:28px;height:28px;border:2px solid var(--ink);border-radius:6px;overflow:hidden}
 .th-sw i{display:block}
 .th-note{display:block;color:var(--soft);font-size:14px;margin-top:8px}
@@ -454,7 +466,7 @@ async function render() {
   const who = DATA.user ? `${DATA.user}'s` : "Your";
   $("wTitle").textContent = `${who} ${DATA.year === "all" ? "all-time" : DATA.year} AO3 Wrapped`;
   $("wLede").textContent = `${fmt(STATS.works)} fics, ${fmt(STATS.words)} words, ${STATS.fandoms.length} fandom${STATS.fandoms.length === 1 ? "" : "s"}. Tap the right side of the card for the next one.` + (STATS.textOnly ? " Pasted text doesn't say which tags are characters, so the characters and tags cards are skipped. Use the bookmark for the full set." : "");
-  topDone(); $("wrapped").classList.add("on");
+  topDone(); $("wrapped").classList.add("on"); showPicked();
   drawCurrent(); buildThumbs(); altText(); drawPoster();
   $("wrapped").scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
 }
@@ -480,7 +492,7 @@ async function renderWriter() {
     (DATA.listComplete ? "" : " FicWrapped couldn't read your whole works list, so it can't tell which works are anonymous or unrevealed. Check the list below before you share.");
   if (!DATA.listComplete) $("wlist").open = true;
   $("wLede").textContent = `${fmt(STATS.works)} work${STATS.works === 1 ? "" : "s"}, ${fmt(STATS.words)} words, ${fmt(STATS.hits)} hits. Words are what you posted${DATA.year === "all" ? "" : " in " + DATA.year}; hits, kudos and comments are all-time totals for those works.${left} Tap the right side of the card for the next one.`;
-  topDone(); $("wrapped").classList.add("on");
+  topDone(); $("wrapped").classList.add("on"); showPicked();
   drawCurrent(); buildThumbs(); altText(); drawPoster();
   if (!renderWriter.scrolled) { renderWriter.scrolled = true; $("wrapped").scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); }
 }
@@ -545,7 +557,7 @@ const opts = () => ({ user: DATA.user, clean: pro, palette, preview: paid() });
 function buildThemes() {
   const row = $("thRow");
   if (!row.children.length) Object.entries(LOOKS).forEach(([name, t]) => {
-    const b = document.createElement("button"); b.type = "button"; b.dataset.name = name;
+    const b = document.createElement("button"); b.type = "button"; b.dataset.name = name; b.dataset.kind = STYLES[name] ? "style" : "colour";
     b.innerHTML = `<span class="th-sw" aria-hidden="true">${t.swatch.map(c => `<i style="background:${c}"></i>`).join("")}</span><span>${esc(t.label)}<span class="th-star" aria-hidden="true"></span></span>`;
     b.onclick = () => pickTheme(name);
     row.appendChild(b);
@@ -559,6 +571,16 @@ function buildThemes() {
   $("thNote").textContent = pro ? "Thank you! Every style and colour is yours." : paid()
     ? `Previewing ${LOOKS[palette].label}. Unlock it with the Supporter Pack, or save in the original colours for free.`
     : "Original is free. Card styles and more colours come with the Supporter Pack: tap one to preview it on your cards.";
+  showPicked();
+}
+// On phones the row scrolls sideways (see the CSS): keep the picked look in view, e.g. one brought back after checkout.
+// The last 44 px of the row fade out, so a button there counts as hidden. Does nothing when the row wraps (wider screens) or is not shown yet.
+function showPicked() {
+  const row = $("thRow"), b = row.querySelector('[aria-pressed="true"]');
+  if (!b || row.scrollWidth <= row.clientWidth) return;
+  const r = row.getBoundingClientRect(), x = b.getBoundingClientRect(), fade = 44;
+  if (x.left < r.left) row.scrollLeft -= r.left - x.left + 8;
+  else if (x.right > r.right - fade) row.scrollLeft += x.right - (r.right - fade) + 8;
 }
 // A style loads before it is shown (a second or two the first time). If another look is picked meanwhile, the later pick wins.
 // Original and the colours need nothing loaded, so for them this runs straight through without waiting (the share sheet needs that).
