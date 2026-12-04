@@ -286,4 +286,15 @@ assert.ok(FW.caption(2026, false, "http://localhost:8000/").includes("made with 
 // an all-time Wrapped has no year to put in the line or the tags
 assert.strictEqual(FW.caption("all"), "my all-time ao3 wrapped ✦ made with ficwrapped.yansquared.com (no password)\n#ao3 wrapped");
 assert.strictEqual(FW.caption("all", true), "my all-time ao3 wrapped: writer's edition ✦ made with ficwrapped.yansquared.com (no password)\n#ao3 wrapped #ao3 writer's edition");
+// the card picker on wider screens (WIDE in src/index.html): every look exactly once, the styles first, then Original and the colours
+{
+  const html = require("fs").readFileSync(require("path").join(__dirname, "../src/index.html"), "utf8");
+  const s0 = html.indexOf("const STYLES = {"), styles = [...html.slice(s0, html.indexOf("\n};\n", s0)).matchAll(/^  (\w+): \{ label/gm)].map(m => m[1]);
+  const wide = JSON.parse(html.match(/const WIDE = (\[[^\]]+\]);/)[1]), themes = Object.keys(FWCards.THEMES);
+  assert.strictEqual(styles.length, 30);
+  assert.deepStrictEqual([...wide].sort(), styles.concat(themes).sort());
+  assert.strictEqual(new Set(wide).size, wide.length);
+  assert.deepStrictEqual(new Set(wide.slice(0, styles.length)), new Set(styles));
+  assert.strictEqual(wide[styles.length], "original");
+}
 console.log("core tests passed");

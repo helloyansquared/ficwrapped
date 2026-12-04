@@ -123,6 +123,11 @@ code{font:15px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:v
 .th-row button{display:inline-flex;flex-direction:column;align-items:center;gap:4px;padding:6px 6px 4px;border:2px solid var(--ink);border-radius:10px;background:var(--paper);font:inherit;font-size:12px;font-weight:600;color:var(--ink);cursor:pointer;min-width:64px}
 .th-row button[aria-pressed=true]{background:var(--sun);box-shadow:3px 3px 0 var(--ink)}
 .th-row button[aria-busy=true]{opacity:.6;cursor:progress}
+.th-row button[hidden]{display:none}
+/* wider screens: two rows, the styles above and Original and the colours below, then "and N more" (see fitThemes) */
+.th-br{flex-basis:100%;height:0}
+.th-row .th-more{border-style:dashed;background:transparent}
+.th-more .th-sw{grid-template-columns:1fr;place-items:center;border-style:dashed;font-size:20px;font-weight:700;line-height:1}
 /* phones: the picker is two rows that scroll sideways (styles above, Original and the colours below), so Share and Save stay near the card */
 @media (max-width:600px){
   .th-l::after{content:" · swipe for more";font-weight:400;color:var(--soft)}
@@ -133,6 +138,10 @@ code{font:15px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:v
   .viewer>.side,.themes{min-width:0}
   .th-row::-webkit-scrollbar{display:none}
   .th-row button[data-kind=style]{grid-row:1}.th-row button[data-kind=colour]{grid-row:2}
+  .th-br,.th-row .th-more{display:none}
+  /* the Supporter Pack right under Share and Save, the card thumbnails after it */
+  .viewer>.side{display:flex;flex-direction:column}.side>.themes{margin-top:0}
+  .side>.thumbs,.side>.pack~*{order:1}
 }
 .th-sw{display:grid;grid-template-columns:1fr 1fr;width:28px;height:28px;border:2px solid var(--ink);border-radius:6px;overflow:hidden}
 .th-sw i{display:block}
@@ -563,13 +572,13 @@ const opts = () => ({ user: DATA.user, clean: pro, palette, preview: paid() });
 // The buttons are made once and updated in place, so keyboard focus stays on the one just pressed.
 function buildThemes() {
   const row = $("thRow");
-  if (!row.children.length) Object.entries(LOOKS).forEach(([name, t]) => {
+  if (!row.querySelector("[data-name]")) Object.entries(LOOKS).forEach(([name, t]) => {
     const b = document.createElement("button"); b.type = "button"; b.dataset.name = name; b.dataset.kind = STYLES[name] ? "style" : "colour";
     b.innerHTML = `<span class="th-sw" aria-hidden="true">${t.swatch.map(c => `<i style="background:${c}"></i>`).join("")}</span><span>${esc(t.label)}<span class="th-star" aria-hidden="true"></span></span>`;
     b.onclick = () => pickTheme(name);
     row.appendChild(b);
   });
-  [...row.children].forEach(b => {
+  row.querySelectorAll("[data-name]").forEach(b => {
     const t = LOOKS[b.dataset.name];
     b.setAttribute("aria-pressed", b.dataset.name === palette ? "true" : "false");
     b.querySelector(".th-star").textContent = t.free || pro ? "" : " ✦";
@@ -578,7 +587,7 @@ function buildThemes() {
   $("thNote").textContent = pro ? "Thank you! Every style and colour is yours." : paid()
     ? `Previewing ${LOOKS[palette].label}. Unlock it with the Supporter Pack, or save in the original colours for free.`
     : "Original is free. Card styles and more colours come with the Supporter Pack: tap one to preview it on your cards.";
-  showPicked();
+  fitThemes(); showPicked();
 }
 // On phones the row scrolls sideways (see the CSS): keep the picked look in view, e.g. one brought back after checkout.
 // The last 44 px of the row fade out, so a button there counts as hidden. Does nothing when the row wraps (wider screens) or is not shown yet.
@@ -590,6 +599,57 @@ function showPicked() {
   if (x.left < r.left) row.scrollLeft -= r.left - x.left + 8;
   else if (x.right > r.right - fade) row.scrollLeft += x.right - (r.right - fade) + 8;
 }
+// Wider screens: the wrapping row would be ten rows or more, so it shows two, as on phones: the styles above, Original and the
+// colours below, each in the order of how often visitors tried it first (s:theme, 12-04 06:08:42 to 15:00 UTC, 1,718 tries;
+// ties keep the phone order), then "and N more", which shows every look. Phones keep the order of STYLES and THEMES.
+// The picked look is never hidden: if it would be (one brought back after checkout), every look is shown.
+const WIDE = ["advent", "cats", "coquette", "gelpen", "y2k", "clouds", "mermaid", "disco", "shoujo", "snowglobe", "quilt", "tarot", "papercut", "flowers", "fairy", "sweater", "quest", "porcelain", "map", "receipt", "comic", "stickers", "mixtape", "library", "cereal", "glass", "zine", "airmail", "pulp", "transit",
+  "original", "starlit", "firstsnow", "lovestruck", "bows", "newsprint", "holly", "forest", "peppermint", "cosmic", "gingerbread", "blossom", "snowman", "butterfly", "giftwrap", "confetti", "midnight", "sorbet", "daisy", "rose"];
+const narrow = matchMedia("(max-width: 600px)");
+const thBreak = document.createElement("i"); thBreak.className = "th-br"; thBreak.setAttribute("aria-hidden", "true");
+const thMore = document.createElement("button"); thMore.type = "button"; thMore.className = "th-more"; thMore.id = "thMore";
+thMore.innerHTML = '<span class="th-sw" aria-hidden="true">+</span><span class="th-mn"></span>';
+thMore.onclick = () => {
+  const row = $("thRow"), first = row.querySelector("[data-name][hidden]"), key = document.activeElement === thMore;
+  row.classList.add("all"); fitThemes();
+  if (key && first) first.focus();
+  if (window.Found && Found.step) Found.step("more", isSample() ? "sample" : "real");
+};
+function orderThemes() {
+  const row = $("thRow"), keys = narrow.matches ? Object.keys(LOOKS) : WIDE.filter(k => LOOKS[k]).concat(Object.keys(LOOKS).filter(k => !WIDE.includes(k)));
+  if ([...row.querySelectorAll("[data-name]")].map(b => b.dataset.name).join() === keys.join()) return;
+  const f = document.activeElement;
+  keys.forEach(k => { const b = row.querySelector(`[data-name="${k}"]`); if (b) row.appendChild(b); });
+  if (f && f !== document.activeElement && row.contains(f)) f.focus({ preventScroll: true });
+}
+function fitThemes() {
+  orderThemes();
+  const row = $("thRow"), looks = [...row.querySelectorAll("[data-name]")];
+  looks.forEach(b => { b.hidden = false; });
+  if (narrow.matches) { thBreak.remove(); thMore.remove(); return; }
+  const orig = row.querySelector('[data-name="original"]');
+  if (thBreak.nextElementSibling !== orig) row.insertBefore(thBreak, orig);
+  if (row.lastElementChild !== thMore) row.appendChild(thMore);
+  thMore.hidden = true;
+  if (row.classList.contains("all") || !row.offsetWidth) return;
+  // hide every style after the first one that wraps to a second row, then every colour after the first one past Original's row
+  const styles = looks.filter(b => b.dataset.kind === "style"), colours = looks.filter(b => b.dataset.kind !== "style");
+  const cut = (list, top) => { const i = list.findIndex(b => b.offsetTop > top); return i < 0 ? list.length : i; };
+  styles.slice(cut(styles, styles[0].offsetTop)).forEach(b => { b.hidden = true; });
+  const top2 = orig.offsetTop; let shown = cut(colours, top2);
+  colours.slice(shown).forEach(b => { b.hidden = true; });
+  const label = () => { const n = looks.filter(b => b.hidden).length; thMore.lastChild.textContent = `and ${n} more`; thMore.setAttribute("aria-label", `and ${n} more card styles and colours`); return n; };
+  if (!label()) return;
+  thMore.hidden = false;
+  while (thMore.offsetTop > top2 && shown > 1) { colours[--shown].hidden = true; label(); }
+  const picked = row.querySelector('[aria-pressed="true"]');
+  if (picked && picked.hidden) { row.classList.add("all"); fitThemes(); }
+}
+// fit again when the column changes width (the Wrapped appears, the window is resized), when fonts arrive, and when a phone turns
+if ("ResizeObserver" in window) { let w = -1; new ResizeObserver(es => { const x = Math.round(es[0].contentRect.width); if (x !== w) { w = x; fitThemes(); } }).observe($("thRow")); }
+if (document.fonts) { document.fonts.ready.then(() => fitThemes()); if (document.fonts.addEventListener) document.fonts.addEventListener("loadingdone", () => fitThemes()); }
+const onNarrow = () => { fitThemes(); showPicked(); };
+if (narrow.addEventListener) narrow.addEventListener("change", onNarrow); else if (narrow.addListener) narrow.addListener(onNarrow);
 // A style loads before it is shown (a second or two the first time). If another look is picked meanwhile, the later pick wins.
 // Original and the colours need nothing loaded, so for them this runs straight through without waiting (the share sheet needs that).
 async function pickTheme(name, later) {
