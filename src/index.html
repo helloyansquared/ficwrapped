@@ -127,12 +127,11 @@ code{font:15px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:v
 @media (max-width:600px){
   .th-l::after{content:" · swipe for more";font-weight:400;color:var(--soft)}
   .th-row{display:grid;grid-auto-flow:column dense;grid-template-rows:repeat(2,auto);grid-auto-columns:max-content;gap:8px;
-    overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch;
+    overflow-x:auto;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;
     padding:2px 48px 8px 2px;max-width:100%;scrollbar-width:none;
     -webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 44px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 44px),transparent)}
   .viewer>.side,.themes{min-width:0}
   .th-row::-webkit-scrollbar{display:none}
-  .th-row button{scroll-snap-align:start}
   .th-row button[data-kind=style]{grid-row:1}.th-row button[data-kind=colour]{grid-row:2}
 }
 .th-sw{display:grid;grid-template-columns:1fr 1fr;width:28px;height:28px;border:2px solid var(--ink);border-radius:6px;overflow:hidden}
@@ -250,7 +249,7 @@ footer a{color:#fff}
           <button class="pv-img" id="pvZoom" type="button" aria-expanded="false" aria-label="Preview of your poster. Press to make it bigger."><canvas id="pvCanvas" width="1240" height="1754"></canvas><span class="pv-cap" id="pvCap">Preview · tap to enlarge</span></button>
           <div class="pv-txt">
             <h3>Your Wrapped as a poster</h3>
-            <p class="buy">Your Wrapped is free and always will be: every card, in the original colours. If it made you smile, the $3.99 Supporter Pack adds twenty-two card styles (Advent Calendar, Coquette, Cat Café, Y2K Chrome, Papercut and more), extra card colours and patterns, this poster of your own numbers, ready to print on A4 (PDF and PNG, three colours), and every card without the web address.</p>
+            <p class="buy">Your Wrapped is free and always will be: every card, in the original colours. If it made you smile, the $3.99 Supporter Pack adds thirty card styles (Advent Calendar, Coquette, Cat Café, Y2K Chrome, Papercut and more), extra card colours and patterns, this poster of your own numbers, ready to print on A4 (PDF and PNG, three colours), and every card without the web address.</p>
             <p class="pro-note">Thank you for supporting FicWrapped! Pick a card style or colour above, and save your poster here. Your cards no longer carry the web address.</p>
             <p><label class="sr" for="theme">Poster colour</label><select id="theme" class="btn plain" style="box-shadow:none"><option value="violet">Violet poster</option><option value="ink">Ink poster</option><option value="paper">Paper poster</option></select></p>
             <div class="buy"><a class="btn violet" id="buy" href="#" target="_blank" rel="noopener">Get the Supporter Pack · $3.99</a></div>
@@ -514,6 +513,14 @@ const STYLES = {
   advent: { label: "Advent Calendar", swatch: ["#c41f30", "#fdf3df", "#2a1913", "#d9962a"] },
   cats: { label: "Cat Café", swatch: ["#9e4a2f", "#f3e6d3", "#e8b878", "#3a2419"] },
   coquette: { label: "Coquette", swatch: ["#962040", "#fff5ef", "#f3c0cc", "#4a0e23"] },
+  snowglobe: { label: "Snow Globe", swatch: ["#14402e", "#3c3f9c", "#f8f9ff", "#cfa75c"] },
+  gelpen: { label: "Gel Pen Diary", swatch: ["#141417", "#ff8ccb", "#74efc6", "#c6a8ff"] },
+  disco: { label: "Disco Ball", swatch: ["#1a0f2e", "#ff3fcf", "#3be6ff", "#ffc84a"] },
+  fairy: { label: "Fairy Garden", swatch: ["#2d594d", "#c73b2d", "#eaae3e", "#f7efd8"] },
+  mermaid: { label: "Mermaid", swatch: ["#3f77a0", "#383c8c", "#ffd1c3", "#fff6e6"] },
+  shoujo: { label: "Shoujo Manga", swatch: ["#16131a", "#ffffff", "#ec4f86", "#8b898c"] },
+  stickers: { label: "Sticker Sheet", swatch: ["#bce8d2", "#d91a3a", "#2b50d8", "#ffc928"] },
+  clouds: { label: "Cloud Nine", swatch: ["#8cc0f1", "#f1effc", "#f6a7bd", "#1e2a5e"] },
   quilt: { label: "Patchwork Quilt", swatch: ["#7a1f30", "#f2d995", "#46638c", "#f6eedb"] },
   porcelain: { label: "Porcelain", swatch: ["#1f3d96", "#fbf8f1", "#cfa29d", "#1b2550"] },
   papercut: { label: "Papercut", swatch: ["#f2c19f", "#a25379", "#4e2450", "#fce3cb"] },
@@ -575,6 +582,7 @@ function buildThemes() {
 }
 // On phones the row scrolls sideways (see the CSS): keep the picked look in view, e.g. one brought back after checkout.
 // The last 44 px of the row fade out, so a button there counts as hidden. Does nothing when the row wraps (wider screens) or is not shown yet.
+// No scroll snapping on the row: it moved the row again after this scroll and left some buttons half under the fade.
 function showPicked() {
   const row = $("thRow"), b = row.querySelector('[aria-pressed="true"]');
   if (!b || row.scrollWidth <= row.clientWidth) return;

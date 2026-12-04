@@ -263,11 +263,11 @@ assert.ok(!pa.drawn.some(t => /all-time|PREVIEW|Words count/.test(t)));
   // the bold shapes come after the texture (13 rows of 8 at Starlit's 150 px step) and stay in the side margins, clear of the content (96 to 984)
   const edge = s1.getContext().moves.slice(13 * 8);
   assert.ok(edge.length > 20 && edge.every(([x, y]) => (x >= 30 && x <= 50 || x >= 1030 && x <= 1050) && y > 150 && y < 1800), "edge shapes in the margins");
-  for (const name of ["firstsnow", "lovestruck", "peppermint", "gingerbread", "cosmic", "blossom", "butterfly", "daisy", "confetti"]) for (const id of FWCards.plan(st).concat(FWCards.plan(ws))) { const c = mk(); FWCards.draw(c, id, id[0] === "w" ? ws : st, { palette: name }); assert.ok(c.getContext().shapes.length > 50, name + " " + id); }
+  for (const name of ["firstsnow", "lovestruck", "peppermint", "gingerbread", "cosmic", "blossom", "butterfly", "daisy", "confetti", "holly", "giftwrap", "bows", "snowman"]) for (const id of FWCards.plan(st).concat(FWCards.plan(ws))) { const c = mk(); FWCards.draw(c, id, id[0] === "w" ? ws : st, { palette: name }); assert.ok(c.getContext().shapes.length > 50, name + " " + id); }
   delete globalThis.document;
   const lum = h => { const c = [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255).map(v => v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4); return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; };
   const cr = (x, y) => { const p = lum(x), q = lum(y); return (Math.max(p, q) + 0.05) / (Math.min(p, q) + 0.05); };
-  assert.ok(FWCards.THEMES.original.free && Object.values(FWCards.THEMES).filter(t => !t.free).length === 15);
+  assert.ok(FWCards.THEMES.original.free && Object.values(FWCards.THEMES).filter(t => !t.free).length === 19);
   for (const [name, t] of Object.entries(FWCards.THEMES)) {
     if (t.free) continue;
     const p = Object.assign({}, base, t.c);

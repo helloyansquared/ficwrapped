@@ -103,7 +103,7 @@ QA = {
     "slow": ("How long does it take?",
         "About one second per History page of 25 fics, so 400 fics take around 20 seconds. If AO3 asks it to slow down, FicWrapped waits and continues on its own. You can also stop early and use what's loaded."),
     "free": ("Is FicWrapped free?",
-        "Yes, the whole Wrapped is free, every card in the original colours. An optional $3.99 Supporter Pack adds twenty-two card styles, more card colours and patterns, a printable poster and cards without the web address. Saving your History as a CSV or an offline page is free."),
+        "Yes, the whole Wrapped is free, every card in the original colours. An optional $3.99 Supporter Pack adds thirty card styles, more card colours and patterns, a printable poster and cards without the web address. Saving your History as a CSV or an offline page is free."),
     "forwho": ("Who is FicWrapped for, and when should I use something else?",
         "FicWrapped is for AO3 readers who want a year in review of their own reading without giving a website their password. It works in any browser that can run a bookmark, including phones, or by pasting your History. Use something else if you want statistics for all of AO3 (AO3's yearly statistics posts cover the whole archive) . For works you posted, use the Writer's Edition, which turns your AO3 Statistics page into cards. If your AO3 History was switched off, FicWrapped can only count what History recorded."),
     "safe": ("Is it safe to run a bookmark on AO3?",
