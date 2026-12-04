@@ -143,7 +143,7 @@ code{font:15px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:v
   .viewer>.side{display:flex;flex-direction:column}.side>.themes{margin-top:0}
   .side>.thumbs,.side>.pack~*{order:1}
   /* and the Pack's Buy button at its top, above the poster (placeBuy moves it there; never set display here: .pro .buy hides it) */
-  #packBuy{margin:0 0 18px}#packBuy .btn,.topbuy .btn{width:100%;text-align:center;padding-top:8px;padding-bottom:8px}
+  #packBuy{margin:0 0 18px}#packBuy .btn{width:100%;text-align:center;padding-top:8px;padding-bottom:8px}
 }
 .th-sw{display:grid;grid-template-columns:1fr 1fr;width:28px;height:28px;border:2px solid var(--ink);border-radius:6px;overflow:hidden}
 .th-sw i{display:block}
@@ -157,9 +157,10 @@ code{font:15px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:v
 .pack h3{font-size:26px;margin-bottom:8px}
 .pack ul{margin:8px 0 14px;padding-left:20px}.pack li{margin:4px 0}
 .pack small{display:block;color:var(--soft);margin-top:10px;font-size:14px}
-/* the Pack's Buy button at the top of the results too: right under the card on phones, top of the right column on wider screens.
-   No display set on .topbuy, so [hidden] (buyers, see setPro) hides it. */
-.topbuy{margin:0 0 18px}.topbuy small{display:block;color:var(--soft);font-size:14px;margin-top:8px}
+/* wider screens: the Pack's Buy button in the empty space under the card, left of the picker (.stagecol holds both).
+   One column (860 px and less) leaves it out. No display set on .topbuy itself, so [hidden] (buyers, see setPro) hides it. */
+.topbuy{margin:28px 0 0}.topbuy small{display:block;color:var(--soft);font-size:14px;margin-top:8px}
+.topbuy .btn{width:100%;text-align:center;padding-top:8px;padding-bottom:8px}
 #wrapped.empty .topbuy{display:none}
 .keyrow{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}.keyrow input{flex:1;min-width:200px;font:inherit;font-size:16px;padding:10px;border:2px solid var(--ink);border-radius:10px;min-height:48px}
 .ok{color:#127a4a;font-weight:700}.bad{color:#a1122a;font-weight:700}
@@ -199,6 +200,7 @@ footer a{color:#fff}
   .steps{grid-template-columns:1fr}
   .top nav{display:none}
   .stage{max-width:420px;margin:0 auto}
+  .topbuy{display:none}
 }
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}.hero .demo img{transform:none}}
 </style>
@@ -233,13 +235,15 @@ footer a{color:#fff}
 
 <section id="wrapped" aria-live="polite">
   <div class="wrap viewer">
+    <div class="stagecol">
     <div class="stage">
       <canvas id="card" width="1080" height="1920" role="img" aria-label="Your AO3 Wrapped card"></canvas>
       <button class="tap prev" id="prev" aria-label="Previous card"></button>
       <button class="tap next" id="next" aria-label="Next card"></button>
     </div>
+    <div class="topbuy" id="topBuy"><a class="btn violet" id="buyTop" href="#" target="_blank" rel="noopener">Get the Supporter Pack · $3.99</a><small>Optional: card styles, more colours and a print-ready poster.</small></div>
+    </div>
     <div class="side">
-      <div class="topbuy" id="topBuy"><a class="btn violet" id="buyTop" href="#" target="_blank" rel="noopener">Get the Supporter Pack · $3.99</a><small>Optional: card styles, more colours and a print-ready poster.</small></div>
       <h2 id="wTitle">Your AO3 Wrapped</h2>
       <p class="read" id="wLede"></p>
       <div class="themes" id="themes">
@@ -912,7 +916,7 @@ if ("IntersectionObserver" in window) {
 if (BUY_URL) { $("buy").href = BUY_URL; $("thBuy").href = BUY_URL; $("buyTop").href = BUY_URL; } else { $("buy").removeAttribute("href"); $("thBuy").removeAttribute("href"); $("buyTop").removeAttribute("href"); }
 buildThemes();
 $("buy").addEventListener("click", () => { if (window.Found && Found.step) Found.step("buy"); });
-$("buyTop").addEventListener("click", () => { if (window.Found && Found.step) Found.step("buy", isSample() ? "top-sample" : "top"); });
+$("buyTop").addEventListener("click", () => { if (window.Found && Found.step) Found.step("buy", isSample() ? "left-sample" : "left"); });
 async function activate(key, where) {
   const lic = store.get(LKEY); const instance = lic && lic.key === key ? lic.id : null;
   where.textContent = "Checking your key…"; where.className = "";
