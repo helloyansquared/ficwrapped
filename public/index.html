@@ -158,6 +158,8 @@ code{font:15px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:v
   /* the Supporter Pack right under Share and Save, the card thumbnails after it */
   .viewer>.side{display:flex;flex-direction:column}.side>.themes{margin-top:0}
   .side>.thumbs,.side>.pack~*{order:1}
+  /* and the Pack's Buy button at its top, above the poster (placeBuy moves it there; never set display here: .pro .buy hides it) */
+  #packBuy{margin:0 0 18px}#packBuy .btn{width:100%;text-align:center;padding-top:8px;padding-bottom:8px}
 }
 .th-sw{display:grid;grid-template-columns:1fr 1fr;width:28px;height:28px;border:2px solid var(--ink);border-radius:6px;overflow:hidden}
 .th-sw i{display:block}
@@ -274,10 +276,10 @@ footer a{color:#fff}
           <button class="pv-img" id="pvZoom" type="button" aria-expanded="false" aria-label="Preview of your poster. Press to make it bigger."><canvas id="pvCanvas" width="1240" height="1754"></canvas><span class="pv-cap" id="pvCap">Preview · tap to enlarge</span></button>
           <div class="pv-txt">
             <h3>Your Wrapped as a poster</h3>
-            <p class="buy">Your Wrapped is free and always will be: every card, in the original colours. If it made you smile, the $3.99 Supporter Pack adds thirty card styles (Advent Calendar, Coquette, Cat Café, Y2K Chrome, Papercut and more), extra card colours and patterns, this poster of your own numbers, ready to print on A4 (PDF and PNG, three colours), and every card without the web address.</p>
+            <p class="buy">Your Wrapped is free and always will be: every card, in the original colours. If it made you smile, the $3.99 Supporter Pack adds thirty card styles (Advent Calendar, Cat Café, Coquette, Gel Pen Diary, Y2K Chrome and more), extra card colours and patterns, this poster of your own numbers, ready to print on A4 (PDF and PNG, three colours), and every card without the web address.</p>
             <p class="pro-note">Thank you for supporting FicWrapped! Pick a card style or colour above, and save your poster here. Your cards no longer carry the web address.</p>
             <p><label class="sr" for="theme">Poster colour</label><select id="theme" class="btn plain" style="box-shadow:none"><option value="violet">Violet poster</option><option value="ink">Ink poster</option><option value="paper">Paper poster</option></select></p>
-            <div class="buy"><a class="btn violet" id="buy" href="#" target="_blank" rel="noopener">Get the Supporter Pack · $3.99</a></div>
+            <div class="buy" id="packBuy"><a class="btn violet" id="buy" href="#" target="_blank" rel="noopener">Get the Supporter Pack · $3.99</a></div>
             <div class="pro-tools">
               <button class="btn" id="posterPdf" type="button">Poster PDF</button>
               <button class="btn plain" id="posterPng" type="button">Poster PNG</button>
@@ -681,7 +683,16 @@ function fitThemes() {
 // fit again when the column changes width (the Wrapped appears, the window is resized), when fonts arrive, and when a phone turns
 if ("ResizeObserver" in window) { let w = -1; new ResizeObserver(es => { const x = Math.round(es[0].contentRect.width); if (x !== w) { w = x; fitThemes(); } }).observe($("thRow")); }
 if (document.fonts) { document.fonts.ready.then(() => fitThemes()); if (document.fonts.addEventListener) document.fonts.addEventListener("loadingdone", () => fitThemes()); }
-const onNarrow = () => { fitThemes(); showPicked(); };
+// Phones: the Pack's Buy button sits at the top of the Pack, above the poster. Wider screens keep it under the text, beside the poster.
+// The same element is moved (its checkout link and click count are set on it at load).
+function placeBuy() {
+  const b = $("packBuy"), pack = $("pack"), home = pack.querySelector(".pv-txt .pro-tools"), f = document.activeElement;
+  if (narrow.matches) { if (pack.firstElementChild !== b) pack.insertBefore(b, pack.firstElementChild); }
+  else if (b.nextElementSibling !== home) home.parentNode.insertBefore(b, home);
+  if (f && f !== document.activeElement && b.contains(f)) f.focus({ preventScroll: true });
+}
+placeBuy();
+const onNarrow = () => { fitThemes(); showPicked(); placeBuy(); };
 if (narrow.addEventListener) narrow.addEventListener("change", onNarrow); else if (narrow.addListener) narrow.addListener(onNarrow);
 // A style loads before it is shown (a second or two the first time). If another look is picked meanwhile, the later pick wins.
 // Original and the colours need nothing loaded, so for them this runs straight through without waiting (the share sheet needs that).
