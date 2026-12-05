@@ -155,11 +155,6 @@ code{font:15px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:v
   .th-row::-webkit-scrollbar{display:none}
   .th-row button[data-kind=style]{grid-row:1}.th-row button[data-kind=colour]{grid-row:2}
   .th-br,.th-row .th-more{display:none}
-  /* the Supporter Pack right under Share and Save, the card thumbnails after it */
-  .viewer>.side{display:flex;flex-direction:column}.side>.themes{margin-top:0}
-  .side>.thumbs,.side>.pack~*{order:1}
-  /* and the Pack's Buy button at its top, above the poster (placeBuy moves it there; never set display here: .pro .buy hides it) */
-  #packBuy{margin:0 0 18px}#packBuy .btn{width:100%;text-align:center;padding-top:8px;padding-bottom:8px}
 }
 .th-sw{display:grid;grid-template-columns:1fr 1fr;width:28px;height:28px;border:2px solid var(--ink);border-radius:6px;overflow:hidden}
 .th-sw i{display:block}
@@ -693,16 +688,7 @@ function fitThemes() {
 // fit again when the column changes width (the Wrapped appears, the window is resized), when fonts arrive, and when a phone turns
 if ("ResizeObserver" in window) { let w = -1; new ResizeObserver(es => { const x = Math.round(es[0].contentRect.width); if (x !== w) { w = x; fitThemes(); } }).observe($("thRow")); }
 if (document.fonts) { document.fonts.ready.then(() => fitThemes()); if (document.fonts.addEventListener) document.fonts.addEventListener("loadingdone", () => fitThemes()); }
-// Phones: the Pack's Buy button sits at the top of the Pack, above the poster. Wider screens keep it under the text, beside the poster.
-// The same element is moved (its checkout link and click count are set on it at load).
-function placeBuy() {
-  const b = $("packBuy"), pack = $("pack"), home = pack.querySelector(".pv-txt .pro-tools"), f = document.activeElement;
-  if (narrow.matches) { if (pack.firstElementChild !== b) pack.insertBefore(b, pack.firstElementChild); }
-  else if (b.nextElementSibling !== home) home.parentNode.insertBefore(b, home);
-  if (f && f !== document.activeElement && b.contains(f)) f.focus({ preventScroll: true });
-}
-placeBuy();
-const onNarrow = () => { fitThemes(); showPicked(); placeBuy(); };
+const onNarrow = () => { fitThemes(); showPicked(); };
 if (narrow.addEventListener) narrow.addEventListener("change", onNarrow); else if (narrow.addListener) narrow.addListener(onNarrow);
 // A style loads before it is shown (a second or two the first time). If another look is picked meanwhile, the later pick wins.
 // Original and the colours need nothing loaded, so for them this runs straight through without waiting (the share sheet needs that).
