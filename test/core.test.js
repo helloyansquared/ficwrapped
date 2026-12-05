@@ -297,4 +297,11 @@ assert.strictEqual(FW.caption("all", true), "my all-time ao3 wrapped: writer's e
   assert.deepStrictEqual(new Set(wide.slice(0, styles.length)), new Set(styles));
   assert.strictEqual(wide[styles.length], "original");
 }
+// the bookmark code has no space or other whitespace (some browsers refuse to save it, see BOOKMARKLET in src/index.html)
+{
+  const html = require("fs").readFileSync(require("path").join(__dirname, "../src/index.html"), "utf8");
+  const bm = html.match(/const BOOKMARKLET = `([^`]+)`;/)[1], site = html.match(/const SITE = "([^"]+)";/)[1];
+  assert.ok(bm.startsWith("javascript:(function(s){s=document.createElement('script');"), bm);
+  assert.ok(!/[\s%]/.test(bm + site), "bookmark code has whitespace or %: " + bm);
+}
 console.log("core tests passed");

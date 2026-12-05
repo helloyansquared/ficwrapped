@@ -424,7 +424,8 @@ footer a{color:#fff}
 const SITE = "https://ficwrapped.yansquared.com/";
 const PRODUCT_ID = "pdt_0NsiSlDsGlc7yRarwQrRL";
 const BUY_URL = PRODUCT_ID.startsWith("pdt_") ? `https://checkout.dodopayments.com/buy/${PRODUCT_ID}?quantity=1&redirect_url=${encodeURIComponent(SITE + "?unlock=1")}` : "";
-const BOOKMARKLET = `javascript:(function(){var s=document.createElement('script');s.src='${SITE}c.js?t='+Date.now();document.body.appendChild(s);})();`;
+// No spaces anywhere: some browsers won't save a bookmark address that has one, and deleting it by hand breaks the code.
+const BOOKMARKLET = `javascript:(function(s){s=document.createElement('script');s.src='${SITE}c.js?t='+Date.now();document.body.appendChild(s);})();`;
 const $ = id => document.getElementById(id);
 const LKEY = "fw-license", DKEY = "fw-data";
 const store = {
