@@ -2,7 +2,7 @@
 # Facts about AO3 checked against the otwarchive source (readings controller, Pagy limit = ITEMS_PER_PAGE 25,
 # "Turn on History" preference text) on 25 November 2026.
 PUBLISHED = "2026-11-25"
-LAST_UPDATED = "2026-12-02"   # home page; each guide has its own "updated"
+LAST_UPDATED = "2026-12-07"   # home page; each guide has its own "updated"
 CHECKED = "25 November 2026"
 EMAIL = "hello@yansquared.com"
 GITHUB = "https://github.com/helloyansquared/ficwrapped"

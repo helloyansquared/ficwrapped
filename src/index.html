@@ -257,7 +257,8 @@ footer a{color:#fff}
         <span class="capmsg" id="capMsg" role="status"></span>
       </div>
       <div class="thwall" id="thWall" role="status" hidden>
-        <p>The <b id="thName">extra</b> <span id="thKind">colours come</span> with the Supporter Pack. Your cards are free in the original colours.</p>
+        <p id="thA">The <b id="thName">extra</b> <span id="thKind">colours come</span> with the Supporter Pack. Your cards are free in the original colours.</p>
+        <p id="thB" hidden>Like it in <b id="thNameB">this look</b>? Keep it with the Supporter Pack: all 30 card styles and every colour, a print-ready poster of your year, no web address on the cards. $3.99 once, not a subscription.</p>
         <div class="ctrls"><button class="btn plain" id="thFree" type="button">Save in original colours (free)</button><a class="btn violet" id="thBuy" href="#" target="_blank" rel="noopener">Unlock all styles and colours · $3.99</a></div>
       </div>
       <p class="nudge" id="nudge" hidden>Want your cards in a whole new style or more colours, without the web address, plus a print-ready poster of your year? <a href="#pack" id="nudgeGo">Supporter Pack, $3.99</a></p>
@@ -684,19 +685,26 @@ async function pickTheme(name, later) {
   buildThemes(); if (!later && STATS && IDS.length) buildThumbs();
 }
 // Saving or sharing while a Pack colour is only previewed: offer both ways, side by side, no pop-up.
+// Test from 12-07: each tab gets version A (the old box) or B (Pack button first, says what the Pack has and that it is
+// a one-time payment), half and half. B is counted with "-b" on the wall and buy detail words; A keeps the old words.
+const WALL_B = (() => { try { let v = sessionStorage.getItem("fw-wall"); if (v !== "a" && v !== "b") { v = Math.random() < 0.5 ? "a" : "b"; sessionStorage.setItem("fw-wall", v); } return v === "b"; } catch (e) { return false; } })();
+const wallWord = () => (isSample() ? "theme-sample" : "theme") + (WALL_B ? "-b" : "");
 function themeWall(action) {
   if (!paid()) return false;
   pending = action;
-  $("thName").textContent = LOOKS[palette].label;
+  const label = LOOKS[palette].label;
+  $("thName").textContent = label; $("thNameB").textContent = label;
   $("thKind").textContent = STYLES[palette] ? "style comes" : "colours come";
+  $("thA").hidden = WALL_B; $("thB").hidden = !WALL_B; if (WALL_B) $("thFree").before($("thBuy"));   // moved in the page, not just drawn first, so keyboards and screen readers also reach it first
+  $("thBuy").textContent = WALL_B ? "Keep " + label + " · $3.99" : "Unlock all styles and colours · $3.99";
   $("thFree").textContent = action.share ? "Share in original colours (free)" : "Save in original colours (free)";
   $("thWall").hidden = false; $("thWall").scrollIntoView({ block: "nearest", behavior: "smooth" });
-  if (window.Found && Found.step) Found.step("wall", isSample() ? "theme-sample" : "theme");
+  if (window.Found && Found.step) Found.step("wall", wallWord());
   return true;
 }
 // Run the save or share first, straight from the tap (Safari only allows the share sheet right after one), then redraw the thumbnails.
-$("thFree").onclick = async () => { const a = pending; pickTheme("original", true); if (a) await a(); if (STATS && IDS.length) buildThumbs(); };
-$("thBuy").addEventListener("click", () => { if (window.Found && Found.step) Found.step("buy", isSample() ? "theme-sample" : "theme"); });
+$("thFree").onclick = async () => { const a = pending; if (window.Found && Found.step) Found.step("save", wallWord()); pickTheme("original", true); if (a) await a(); if (STATS && IDS.length) buildThumbs(); };
+$("thBuy").addEventListener("click", () => { store.set("fw-wall-buy", { arm: WALL_B ? "b" : "a", at: Date.now() }); if (window.Found && Found.step) Found.step("buy", wallWord()); });
 function drawCurrent() {
   FWCards.draw($("card"), IDS[cur], STATS, opts());
   $("card").setAttribute("aria-label", `Card ${cur + 1} of ${IDS.length}`);
@@ -913,7 +921,7 @@ async function activate(key, where) {
   where.textContent = "Checking your key…"; where.className = "";
   try {
     const r = await (await fetch("/api/license", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: instance ? "validate" : "activate", license_key: key, name: "web " + new Date().toISOString().slice(0, 10), instance_id: instance }) })).json();
-    if (r.ok) { store.set(LKEY, { key, id: r.id || instance, at: Date.now() }); setPro(true); if (window.Found && Found.step) Found.step("paid", where.dataset.from === "checkout" ? "checkout" : "manual"); where.textContent = "Supporter Pack unlocked on this browser. Thank you!"; where.className = "ok"; return true; }
+    if (r.ok) { store.set(LKEY, { key, id: r.id || instance, at: Date.now() }); setPro(true); if (window.Found && Found.step) Found.step("paid", where.dataset.from === "checkout" ? "checkout" : "manual"); const wb = store.get("fw-wall-buy"); if (wb && Date.now() - wb.at < 864e5 && where.dataset.from === "checkout") { if (window.Found && Found.step) Found.step("wallpaid", wb.arm === "b" ? "b" : "a"); } store.set("fw-wall-buy", null); where.textContent = "Supporter Pack unlocked on this browser. Thank you!"; where.className = "ok"; return true; }
     where.textContent = { not_found: "That key wasn't found. Check it and try again.", limit: "This key is already active on 3 devices. Email us and we'll reset it.", wrong_product: "That key is for a different product.", inactive: "That key is no longer active." }[r.error]
       || (r.ok === false ? "This key is no longer active." : "The key couldn't be checked. Try again in a minute.");
     where.className = "bad";
