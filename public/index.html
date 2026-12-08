@@ -170,7 +170,8 @@ code{font:15px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:v
 .pack h3{font-size:26px;margin-bottom:8px}
 .pack ul{margin:8px 0 14px;padding-left:20px}.pack li{margin:4px 0}
 .pack small{display:block;color:var(--soft);margin-top:10px;font-size:14px}
-/* wider screens: the Pack's Buy button in the empty space under the card, left of the picker (.stagecol holds both).
+/* wider screens: the Pack's Buy button in the empty space under the card, left of the picker (.stagecol holds both;
+   the script also moves #more there, under the Buy button).
    One column (860 px and less) leaves it out. No display set on .topbuy itself, so [hidden] (buyers, see setPro) hides it. */
 .topbuy{margin:28px 0 0}.topbuy small{display:block;color:var(--soft);font-size:14px;margin-top:8px}
 .topbuy .btn{width:100%;text-align:center;padding-top:8px;padding-bottom:8px}
@@ -1007,6 +1008,11 @@ $("offline").onclick = () => {
 };
 // Left Right Story is a Christmas party game: drop its link after Boxing Day.
 { const lr = document.getElementById("moreLR"); if (lr && Date.now() > Date.UTC(2026, 11, 27)) lr.remove(); }
+// Two columns (wider than 860 px): "More free things from us" goes in the empty space under the card (after the Buy
+// button), left of the poster. One column (phones) keeps it last, after the History export.
+{ const more = $("more"), side = more.parentNode, wide = matchMedia("(min-width: 861px)");
+  const place = () => { if (wide.matches) $("topBuy").after(more); else side.appendChild(more); };
+  place(); if (wide.addEventListener) wide.addEventListener("change", place); }
 </script>
 </body>
 </html>
