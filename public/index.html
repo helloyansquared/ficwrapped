@@ -186,8 +186,9 @@ code{font:15px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:v
 .big .pv-img{flex-basis:100%;cursor:zoom-out}
 .pro-note{display:none}.pro .pro-note{display:block}#keyMsg{margin:10px 0 0}
 @media (max-width:560px){.pv-img{flex-basis:200px}}
-#wrapped.empty .stage,#wrapped.empty .ctrls,#wrapped.empty .pack,#wrapped.empty .themes,#wrapped.writer .export{display:none}.writer-only{display:none}#wrapped.writer .writer-only{display:block}
+#wrapped.empty .stage,#wrapped.empty .ctrls,#wrapped.empty .pack,#wrapped.empty .themes,#wrapped.empty .more,#wrapped.writer .export{display:none}.writer-only{display:none}#wrapped.writer .writer-only{display:block}
 .wlist{margin-top:22px}.wlist label{display:flex;gap:10px;align-items:flex-start;margin:6px 0;font-size:15px;line-height:1.4}.wlist input{margin-top:4px}.wlist small{color:var(--soft)}
+.more{margin-top:26px;padding-top:18px;border-top:2px dashed rgba(29,27,54,.25)}.more h3{margin:0 0 12px;font-size:18px}.mt{display:flex;gap:14px;align-items:center;padding:12px 14px;margin:0 0 10px;background:var(--paper);border:2px solid var(--ink);border-radius:14px;color:var(--ink);text-decoration:none;font-size:15px;line-height:1.45}.mt:hover{background:var(--lilac)}.mt img{width:56px;height:56px;border-radius:12px;flex:none}.mt b{display:block;font-size:17px}
 .export{margin-top:22px}.export h3{margin:0 0 6px}.export p{margin:0 0 12px}.pro-tools{display:none;gap:10px;flex-wrap:wrap;margin-top:12px}.pro .pro-tools{display:flex}.pro .buy{display:none}.nudge{margin:10px 0 0;font-size:14px}
 .alt-text{font-size:15px;color:var(--soft)}
 .alt-text summary{cursor:pointer;font-weight:600;color:var(--ink);min-height:44px;display:flex;align-items:center}
@@ -307,6 +308,11 @@ footer a{color:#fff}
         <p>Free: save every work you loaded as a spreadsheet, or as one searchable page that works offline, with a link back to each fic on AO3.</p>
         <div class="ctrls"><button class="btn plain" id="csv" type="button">History CSV</button><button class="btn plain" id="offline" type="button">Offline History page</button></div>
       </div>
+      <div class="more" id="more">
+        <h3>More free things from us</h3>
+        <a class="mt" href="https://yearbingo.yansquared.com/?utm_source=ficwrapped" target="_blank" rel="noopener"><img src="https://yearbingo.yansquared.com/apple-touch-icon.png" alt="" width="56" height="56" loading="lazy"><span><b>Year Bingo</b>Turn your 2027 goals into a bingo card for your lock screen: read more, finally finish that WIP, whatever yours are. Tick squares off all year.</span></a>
+        <a class="mt" id="moreLR" href="https://leftright.yansquared.com/?utm_source=ficwrapped" target="_blank" rel="noopener"><img src="https://leftright.yansquared.com/apple-touch-icon.png" alt="" width="56" height="56" loading="lazy"><span><b>Left Right Story</b>The Christmas gift-passing game, with your friends' names in the story. Read it aloud from your phone and everyone passes LEFT or RIGHT.</span></a>
+      </div>
     </div>
   </div>
 </section>
@@ -402,7 +408,7 @@ footer a{color:#fff}
 <section><div class="wrap about">
   <div>
     <h2 class="sect-h">About FicWrapped</h2>
-    <p>FicWrapped is a small fan-made tool by yesyanyan (YanSquared), who also makes <a href="https://fictoepub.yansquared.com/">FicToEpub</a>, the free AO3 HTML to EPUB converter, and <a href="https://bottobook.yansquared.com/">BotToBook</a>, which turns Character.AI chats into PDF and EPUB books. It was first published on 25 November 2026. The code is open on <a href="https://github.com/helloyansquared/ficwrapped">GitHub</a>.</p>
+    <p>FicWrapped is a small fan-made tool by yesyanyan (YanSquared), who also makes <a href="https://fictoepub.yansquared.com/">FicToEpub</a>, the free AO3 HTML to EPUB converter, <a href="https://bottobook.yansquared.com/">BotToBook</a>, which turns Character.AI chats into PDF and EPUB books, <a href="https://yearbingo.yansquared.com/">Year Bingo</a>, a 2027 goals bingo card, and <a href="https://leftright.yansquared.com/">Left Right Story</a>, the Christmas gift-passing game. It was first published on 25 November 2026. The code is open on <a href="https://github.com/helloyansquared/ficwrapped">GitHub</a>.</p>
     <p>It is not affiliated with, endorsed by or connected to the Organization for Transformative Works or the Archive of Our Own. Please support AO3 directly if you can: <a href="https://archiveofourown.org/donate">donate to the OTW</a>.</p>
   </div>
   <div>
@@ -998,6 +1004,8 @@ $("offline").onclick = () => {
   const html = `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>AO3 History${DATA.user ? " of " + esc(DATA.user) : ""}</title><style>body{font:15px/1.5 system-ui,sans-serif;margin:20px;color:#1d1b36}input{font:inherit;padding:8px;width:min(500px,100%);margin:10px 0;border:2px solid #1d1b36;border-radius:8px}table{border-collapse:collapse;width:100%}td,th{border-bottom:1px solid #ddd;padding:6px 8px;text-align:left;vertical-align:top}th{background:#e9e4ff;position:sticky;top:0}a{color:#4b2fd6}</style></head><body><h1>AO3 History${DATA.user ? " of " + esc(DATA.user) : ""}</h1><p>${fmt(DATA.items.length)} entries, saved ${esc(DATA.at.slice(0, 10))} with FicWrapped. Search filters every column.</p><input id="q" type="search" placeholder="Search titles, authors, fandoms, ships" aria-label="Search"><table><thead><tr><th>Last visited</th><th>Title</th><th>Author</th><th>Fandoms</th><th>Relationships</th><th>Words</th><th>Visits</th></tr></thead><tbody id="b">${rows}</tbody></table><script>document.getElementById("q").oninput=function(){var q=this.value.toLowerCase();document.querySelectorAll("#b tr").forEach(function(r){r.style.display=r.textContent.toLowerCase().indexOf(q)>-1?"":"none"})}<\/script></body></html>`;
   download(new Blob([html], { type: "text/html" }), `ao3-history-${DATA.user || "me"}.html`, false);
 };
+// Left Right Story is a Christmas party game: drop its link after Boxing Day.
+{ const lr = document.getElementById("moreLR"); if (lr && Date.now() > Date.UTC(2026, 11, 27)) lr.remove(); }
 </script>
 </body>
 </html>
