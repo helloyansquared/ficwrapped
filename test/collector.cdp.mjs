@@ -9,7 +9,7 @@ import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
 import fs from "node:fs"; import path from "node:path"; import os from "node:os"; import assert from "node:assert";
 const require = createRequire(import.meta.url);
-const { page: historyPage, SAMPLE } = require("./fixture.js");
+const { page: historyPage, SAMPLE, bookmarksPage } = require("./fixture.js");
 const { statsPage, worksPage, WSAMPLE } = require("./stats-fixture.js");
 const PUB = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "public");
 const CHROME = process.env.CHROME || (process.platform === "win32" ? "C:/Program Files/Google/Chrome/Application/chrome.exe"
@@ -21,7 +21,11 @@ const AO3 = {
   stats: { "2026": statsPage(WSAMPLE), other: statsPage(WSAMPLE, { years: ["All Years", "2026"], current: "All Years" }) },
   works: { "1": worksPage([w({ id: 201, t: "Lanterns Over the Lake", upd: "20 Nov 2026" }), w({ id: 202, t: "A Small Kindness", upd: "3 Feb 2026" })], { pageNo: 1, last: 2 }),
            "2": worksPage([w({ id: 150, t: "Old", upd: "1 Jun 2025" })], { pageNo: 2, last: 2 }) },
-  readings: { "1": historyPage(SAMPLE.slice(0, 3), { pageNo: 1, last: 2 }), "2": historyPage(SAMPLE.slice(3), { pageNo: 2, last: 2 }) }
+  readings: { "1": historyPage(SAMPLE.slice(0, 3), { pageNo: 1, last: 2 }), "2": historyPage(SAMPLE.slice(3), { pageNo: 2, last: 2 }) },
+  // page 1: two 2026 works and a series; page 2: a 2026 work, a deleted one and a 2025 work; page 3 is all 2025, so it stops there
+  bookmarks: { "1": bookmarksPage([{ ...SAMPLE[0], bd: "05 Dec 2026" }, { series: 1, bd: "01 Dec 2026" }, { ...SAMPLE[1], bd: "12 Oct 2026" }], { pageNo: 1, last: 3 }),
+               "2": bookmarksPage([{ ...SAMPLE[2], bd: "02 Feb 2026" }, { deleted: 1, bd: "01 Feb 2026" }, { ...SAMPLE[4], bd: "20 Dec 2025" }], { pageNo: 2, last: 3 }),
+               "3": bookmarksPage([{ ...SAMPLE[4], id: 98, t: "Older", bd: "01 Jan 2025" }], { pageNo: 3, last: 3 }) }
 };
 const mime = f => ({ ".js": "application/javascript", ".html": "text/html", ".woff2": "font/woff2", ".svg": "image/svg+xml", ".png": "image/png", ".webp": "image/webp" })[path.extname(f)] || "text/plain";
 
@@ -37,6 +41,7 @@ async function answer(m) {
     if (u.pathname === "/") body = AO3["/"];
     else if (u.pathname === "/users/me/stats") body = u.searchParams.get("year") === "2026" ? AO3.stats["2026"] : AO3.stats.other;
     else if (u.pathname === "/users/me/works") body = AO3.works[u.searchParams.get("page") || "1"] || AO3.works["2"];
+    else if (u.pathname === "/users/me/bookmarks") body = AO3.bookmarks[u.searchParams.get("page") || "1"];
     else if (u.pathname === "/users/me/readings") body = AO3.readings[u.searchParams.get("page") || "1"] || AO3.readings["2"];
     else status = 404;
   } else if (u.hostname === "ficwrapped.yansquared.com") {
@@ -88,6 +93,12 @@ async function main() {
   await ev(`(function(){var r=document.getElementById('ficwrapped-panel').shadowRoot; r.getElementById('yr').value='2025'; r.getElementById('writer').click();})()`);
   t = await until(/Nothing posted in 2025/, 10000);
   assert.ok(await ev(`!!document.getElementById('ficwrapped-panel').shadowRoot.querySelector('button[data-y="2026"]')`), "offers 2026");
+  // 4. bookmarks: Bookmarks pages until one is all older than the year (same rule as History); series don't count, the deleted one isn't a fic
+  await open();
+  await ev(`(function(){var r=document.getElementById('ficwrapped-panel').shadowRoot; r.getElementById('yr').value='2026'; r.getElementById('bmk').click();})()`);
+  t = await until(/^Done:/m, 15000);
+  assert.deepStrictEqual(calls.filter(c => c.startsWith("/users")), ["/users/me/bookmarks?page=1", "/users/me/bookmarks?page=2", "/users/me/bookmarks?page=3"]);
+  assert.match(t, /Done: 3 bookmarked fics in 2026/);
   console.log("collector e2e passed");
 }
 main().then(() => { ch.kill(); process.exit(0); }, e => { console.error(e); ch.kill(); process.exit(1); });

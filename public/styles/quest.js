@@ -335,7 +335,7 @@
         ptext(ctx, writer ? "ON AO3, WRITTEN" : "ON AO3, WRAPPED", cx, 446 + 7 * s + 124, 8, ramp(CREAM, "#ffe9b0"), { align: "center", shadow: C.hot });
         // the dialog box
         ctx.font = `600 38px ${MONO}`;
-        const line = writer ? `${K.plural(st.works, "work")} ${st.year === "all" ? "posted" : "posted or updated"}, ${K.fmt(st.words)} words written.` : `${K.fmt(st.works)} fics, ${K.fmt(st.words)} words, and one very full History page.`;
+        const line = writer ? `${K.plural(st.works, "work")} ${st.year === "all" ? "posted" : "posted or updated"}, ${K.fmt(st.words)} words written.` : `${K.fmt(st.works)} fics, ${K.fmt(st.words)} words, and one very full ${K.lx("History")} page.`;
         const ls = K.lines(ctx, line, W - 2 * M - 120, 3), by = 900, bh = 80 + ls.length * 54 + 30;
         win(ctx, 72, by, W - 144, bh, C.violet, GOLD, true);
         ctx.fillStyle = CREAM; ctx.textAlign = "left"; ls.forEach((l, i) => ctx.fillText(l, 72 + 18 + 40, by + 100 + i * 54));
@@ -349,10 +349,10 @@
         return C.ink;
       },
       numbers(ctx, st, o, k) {
-        statScreen(ctx, k, "YOU OPENED", K.fmt(st.works), st.works === 1 ? "FIC" : "DIFFERENT FICS",
+        statScreen(ctx, k, K.lx("YOU OPENED"), K.fmt(st.works), st.works === 1 ? "FIC" : "DIFFERENT FICS",
           [[K.fmt(st.words), "words, give or take", "scroll"], [st.novels >= 1 ? `≈ ${st.novels}` : "< 1", st.novels === 1 ? "novel's worth" : "novels' worth", "book"],
-            [K.fmt(st.hours), st.hours === 1 ? "hour of reading" : "hours of reading", "glass"], [K.fmt(st.visits), "visits in total", "key"]],
-          "Words count every fic you opened, finished or not. Reading time assumes 250 words a minute.");
+            [K.fmt(st.hours), st.hours === 1 ? "hour of reading" : "hours of reading", "glass"], [K.fmt(st.visits), K.lx("visits in total"), "key"]],
+          K.lx("Words count every fic you opened, finished or not. Reading time assumes 250 words a minute."));
         return C.ink;
       },
       wwords(ctx, st, o, k) {
@@ -487,7 +487,7 @@
         });
         ctx.fillStyle = C.ink; ctx.fillRect(M - 12, base + 6, W - 2 * M + 24, U);
         ctx.globalAlpha = 0.78; ctx.font = `400 26px ${MONO}`;
-        K.text(ctx, String(st.year) === "2026" ? "AO3 was offline 29 Oct to 15 Nov 2026, so those days are blank for everyone. Rereads count in the month you last opened them." : "AO3 only remembers the last time you opened each fic, so rereads count in the month you last visited.", M, 1626, W - 2 * M, 38, 3);
+        K.text(ctx, String(st.year) === "2026" ? K.lx("AO3 was offline 29 Oct to 15 Nov 2026, so those days are blank for everyone. Rereads count in the month you last opened them.") : K.lx("AO3 only remembers the last time you opened each fic, so rereads count in the month you last visited."), M, 1626, W - 2 * M, 38, 3);
         ctx.globalAlpha = 1;
         return C.paper;
       }

@@ -340,7 +340,7 @@
     ctx.font = bo(28, 400); ls.forEach(l => { y += 30; ctx.fillText(l, M, y); y += 8; });
     return top;
   }
-  const NOTE_R = "Words count every fic you opened, finished or not. Reading time assumes 250 words a minute.";
+  const NOTE_R = K.lx("Words count every fic you opened, finished or not. Reading time assumes 250 words a minute.");
   // a paper cloud: a pill with round bumps on top, lifted off the sky by its shadow (y is the top of the pill)
   function cloud(ctx, x, y, w, h, col, R, r) {
     const p = new Path2D(); p.roundRect(x, y, w, h, h / 2);
@@ -397,7 +397,7 @@
     ctx.textAlign = "center"; ctx.fillStyle = R[8];
     fitS(ctx, writer ? "on AO3, written." : "on AO3, wrapped.", W - 2 * M, 64, s => fr(s, 600), 36); ctx.fillText(writer ? "on AO3, written." : "on AO3, wrapped.", cx, 810);
     ctx.fillStyle = R[0]; ctx.font = it(46);
-    const line = writer ? `${plural(st.works, "work")} ${st.year === "all" ? "posted" : "posted or updated"}, ${K.fmt(st.words)} words written.` : `${K.fmt(st.works)} fics, ${K.fmt(st.words)} words, and one very full History page.`;
+    const line = writer ? `${plural(st.works, "work")} ${st.year === "all" ? "posted" : "posted or updated"}, ${K.fmt(st.words)} words written.` : `${K.fmt(st.works)} fics, ${K.fmt(st.words)} words, and one very full ${K.lx("History")} page.`;
     K.lines(ctx, line, W - 2 * M - 40, 3).forEach((l, i) => ctx.fillText(l, cx, 1340 + i * 62));
     ctx.textAlign = "left";
     return slot(k.id);
@@ -419,8 +419,8 @@
   }
   const novelRow = st => [st.novels >= 1 ? `≈ ${st.novels}` : "< 1", st.novels === 1 ? "novel's worth" : "novels' worth"];
   function numbers(ctx, st, o, k) {
-    return bigScene(ctx, st, k, "You opened", K.fmt(st.works), st.works === 1 ? "fic" : "different fics",
-      [[K.fmt(st.words), "words, give or take"], novelRow(st), [K.fmt(st.hours), st.hours === 1 ? "hour of reading" : "hours of reading"], [K.fmt(st.visits), "visits in total"]], NOTE_R);
+    return bigScene(ctx, st, k, K.lx("You opened"), K.fmt(st.works), st.works === 1 ? "fic" : "different fics",
+      [[K.fmt(st.words), "words, give or take"], novelRow(st), [K.fmt(st.hours), st.hours === 1 ? "hour of reading" : "hours of reading"], [K.fmt(st.visits), K.lx("visits in total")]], NOTE_R);
   }
   function wwords(ctx, st, o, k) {
     const all = st.year === "all";
@@ -621,7 +621,7 @@
       });
       void behind;
     });
-    foot(ctx, k, R, String(st.year) === "2026" ? "AO3 was offline 29 Oct to 15 Nov 2026, so those days are blank for everyone. Rereads count in the month you last opened them." : "AO3 only remembers the last time you opened each fic, so rereads count in the month you last visited.", 7);
+    foot(ctx, k, R, String(st.year) === "2026" ? K.lx("AO3 was offline 29 Oct to 15 Nov 2026, so those days are blank for everyone. Rereads count in the month you last opened them.") : K.lx("AO3 only remembers the last time you opened each fic, so rereads count in the month you last visited."), 7);
     return slot(k.id);
   }
   // a five-point star cut from paper
@@ -687,7 +687,7 @@
     while (ns > 30 && Math.max(...nm.split(/\s+/).map(w => ctx.measureText(w).width)) > RX - L) { ns -= 2; ctx.font = bo(ns, 800); }
     const nl = K.lines(ctx, nm, RX - L, 2), nlh = Math.round(ns * 1.1);
     const stats = writer ? [["Works", K.fmt(st.works)], ["Words", K.fmt(st.words)], [all ? "Hits" : "Hits, all-time", K.fmt(st.hits)], [all ? "Kudos" : "Kudos, all-time", K.fmt(st.kudos)]]
-      : [["Works", K.fmt(st.works)], ["Words", K.fmt(st.words)], ["Visits", K.fmt(st.visits)], ["Fandoms", K.fmt(st.fandoms.length)]];
+      : [["Works", K.fmt(st.works)], ["Words", K.fmt(st.words)], [K.lx("Visits"), K.fmt(st.visits)], ["Fandoms", K.fmt(st.fandoms.length)]];
     const sTop = 1748 - 12 - 246, nTop = sTop - (24 + nl.length * nlh + 56 + 26);
     // the rows, shrunk until they fit on the page
     let vs = 36, vl = 3, lay;

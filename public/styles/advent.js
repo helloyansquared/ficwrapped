@@ -16,7 +16,7 @@
   const body = (s, w) => `${w === 700 ? 800 : w || 400} ${Math.round(s)}px ${BODY}`;
   const ital = s => `italic ${Math.round(s)}px ${SERIF}`;
   const plural = (n, u, us) => `${K.fmt(n)} ${n === 1 ? u : (us || u + "s")}`;
-  const NOTE_R = "Words count every fic you opened, finished or not. Reading time assumes 250 words a minute.";
+  const NOTE_R = K.lx("Words count every fic you opened, finished or not. Reading time assumes 250 words a minute.");
   // the largest size (down to min) at which str fits in maxW
   function fitF(ctx, str, maxW, size, f, min) { let s = size; ctx.font = f(s); while (s > (min || 20) && ctx.measureText(str).width > maxW) { s -= 2; ctx.font = f(s); } return s; }
   // word wrap without cutting words: how many lines, and whether every word fits on a line by itself
@@ -231,8 +231,8 @@
     return C.ink;
   }
   function numbers(ctx, st, o, k) {
-    return tally(ctx, k, "You opened", K.fmt(st.works), st.works === 1 ? "fic" : "different fics",
-      [[K.fmt(st.words), "words, give or take"], [st.novels >= 1 ? `≈ ${st.novels}` : "< 1", st.novels > 1 ? "novels' worth" : "novel's worth"], [K.fmt(st.hours), st.hours === 1 ? "hour of reading" : "hours of reading"], [K.fmt(st.visits), "visits in total"]], NOTE_R);
+    return tally(ctx, k, K.lx("You opened"), K.fmt(st.works), st.works === 1 ? "fic" : "different fics",
+      [[K.fmt(st.words), "words, give or take"], [st.novels >= 1 ? `≈ ${st.novels}` : "< 1", st.novels > 1 ? "novels' worth" : "novel's worth"], [K.fmt(st.hours), st.hours === 1 ? "hour of reading" : "hours of reading"], [K.fmt(st.visits), K.lx("visits in total")]], NOTE_R);
   }
   function wwords(ctx, st, o, k) {
     const all = st.year === "all";
@@ -283,7 +283,7 @@
       y += h + gy;
     });
     flaps(ctx, late);
-    note(ctx, String(st.year) === "2026" ? "AO3 was offline 29 Oct to 15 Nov 2026, so those days are blank for everyone. Rereads count in the month you last opened them." : "AO3 only remembers the last time you opened each fic, so rereads count in the month you last visited.", CHOC);
+    note(ctx, String(st.year) === "2026" ? K.lx("AO3 was offline 29 Oct to 15 Nov 2026, so those days are blank for everyone. Rereads count in the month you last opened them.") : K.lx("AO3 only remembers the last time you opened each fic, so rereads count in the month you last visited."), CHOC);
     return C.coral;
   }
 
@@ -494,7 +494,7 @@
     const nm = `${o.user ? o.user + "'s" : "My"} ${st.year === "all" ? "AO3" : st.year}`; fitF(ctx, nm, R - L, 66, disp, 34); ctx.fillText(nm, L, y + h - 118, R - L);
     ctx.font = ital(36); ctx.fillText((writer ? "Writer type: " : "Reader type: ") + st.type.name.replace(/^The /, ""), L, y + h - 56, R - L);
     const stats = writer ? [["Works", K.fmt(st.works)], ["Words", K.fmt(st.words)], [st.year === "all" ? "Hits" : "Hits, all-time", K.fmt(st.hits)], [st.year === "all" ? "Kudos" : "Kudos, all-time", K.fmt(st.kudos)]]
-      : [["Works", K.fmt(st.works)], ["Words", K.fmt(st.words)], ["Visits", K.fmt(st.visits)], ["Fandoms", K.fmt(st.fandoms.length)]];
+      : [["Works", K.fmt(st.works)], ["Words", K.fmt(st.words)], [K.lx("Visits"), K.fmt(st.visits)], ["Fandoms", K.fmt(st.fandoms.length)]];
     const gw = (W - 2 * M - 3 * 30) / 4, gy = y + h + 64, INS = [BUTTER, PINK, MINT2, SKY2];
     stats.forEach(([a, b], i) => {
       const gx = M + i * (gw + 30); hole(ctx, gx, gy, gw, 280, INS[i]); late.push([gx, gy, gw, 280, "T", 26]);

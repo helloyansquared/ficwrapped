@@ -98,4 +98,22 @@ const SAMPLE = [
   { deleted: 1, lv: "3 Feb 2026" },
   { id: 99, t: "Old One", a: ["past"], f: ["Supernatural"], rt: "Mature", cat: "M/M", done: 1, r: ["Castiel/Dean Winchester"], c: [], g: ["Angst"], w: 9000, chp: 1, cht: 1, k: 10, h: 100, lv: "30 Dec 2025", v: 1 }
 ];
-module.exports = { page, blurb, SAMPLE, loginPage, retryLaterPage, otherPage };
+// A /users/me/bookmarks page, modelled on a live public bookmarks page (8 Dec 2026): li.bookmark.blurb with the same
+// work module, the work's own update date in the header and the bookmark date in the bookmarker's module.
+// b.bd: the bookmark date; b.series: a bookmarked series (no work link); b.deleted: a bookmarked work that was deleted.
+function bookmarkBlurb(b, i) {
+  const bm = `<div class="user module group"><h5 class="byline heading">Bookmarked by <a href="/users/me/pseuds/me/bookmarks">me</a></h5><p class="datetime">${b.bd}</p></div>`;
+  if (b.series) return `<li id="bookmark_${900 + i}" class="bookmark blurb group series-77 user-1" role="article"><div class="header module"><h4 class="heading"><a href="/series/77">A Series</a> by <a rel="author" href="/users/x/pseuds/x">x</a></h4><p class="datetime">01 Jan 2026</p></div>${bm}</li>`;
+  if (b.deleted) return `<li id="bookmark_${900 + i}" class="bookmark blurb group work-55 user-1" role="article"><p class="message">This has been deleted, sorry!</p>${bm}</li>`;
+  return blurb(b).replace(/<li id="work_\d+" class="[^"]*"/, `<li id="bookmark_${900 + i}" class="bookmark blurb group work-${b.id} user-1"`)
+    .replace(/<div class="user module group">[\s\S]*<\/div>\s*<\/li>$/, bm + "</li>");
+}
+function bookmarksPage(list, { pageNo = 1, last = 1 } = {}) {
+  const nums = Array.from({ length: last }, (_, i) => i + 1 === pageNo ? `<li><span class="current">${i + 1}</span></li>` : `<li><a href="/users/me/bookmarks?page=${i + 1}">${i + 1}</a></li>`).join("");
+  const pag = `<ol class="pagination actions pagy" role="navigation"><li class="previous"><span class="disabled">← Previous</span></li>${nums}<li class="next">${pageNo < last ? `<a rel="next" href="?page=${pageNo + 1}">Next →</a>` : `<span class="disabled">Next →</span>`}</li></ol>`;
+  return `<!DOCTYPE html><html><body><div id="header"><ul class="primary navigation actions"><li id="greeting"><a href="/users/me">Hi, me!</a></li></ul></div>
+<div id="main" class="bookmarks-index dashboard region"><h2 class="heading">Bookmarks by me</h2>${pag}<ol class="bookmark index group">
+${list.map(bookmarkBlurb).join("")}
+</ol>${pag}</div></body></html>`;
+}
+module.exports = { page, blurb, SAMPLE, loginPage, retryLaterPage, otherPage, bookmarksPage };

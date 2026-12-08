@@ -192,11 +192,11 @@
       },
       numbers(ctx, st, o, k) {
         const r = k.rnd;
-        ctx.save(); ctx.translate(M, 360); ctx.rotate(-0.04); ctx.fillStyle = "#fff06a"; ctx.font = `700 76px ${HAND}`; ctx.fillText("You opened", 0, 0); ctx.restore();
+        ctx.save(); ctx.translate(M, 360); ctx.rotate(-0.04); ctx.fillStyle = "#fff06a"; ctx.font = `700 76px ${HAND}`; ctx.fillText(K.lx("You opened"), 0, 0); ctx.restore();
         const n = K.fmt(st.works); let size = 260; while (size > 120 && ransom(ctx, n, M, 0, size, W - 2 * M, K.rng(n + size), size, true) > 1) size -= 10;
         ransom(ctx, n, M + 10, 600, size, W - 2 * M, K.rng(n + size), size);
         label(ctx, st.works === 1 ? "fic" : "different fics", M + 10, 790, 44, 0.02, "#fffdf6", "#141414");
-        const rows = [[K.fmt(st.words), "words, give or take"], [st.novels >= 1 ? `≈ ${st.novels}` : "< 1", st.novels === 1 ? "novel's worth" : "novels' worth"], [K.fmt(st.hours), st.hours === 1 ? "hour of reading" : "hours of reading"], [K.fmt(st.visits), "visits in total"]];
+        const rows = [[K.fmt(st.words), "words, give or take"], [st.novels >= 1 ? `≈ ${st.novels}` : "< 1", st.novels === 1 ? "novel's worth" : "novels' worth"], [K.fmt(st.hours), st.hours === 1 ? "hour of reading" : "hours of reading"], [K.fmt(st.visits), K.lx("visits in total")]];
         const PAPER = ["#fffdf6", "#ffc0d3", "#bfeedd", "#fff06a"];
         rows.forEach(([a, b], i) => {
           const w = 760 + (i % 2) * 60, x = i % 2 ? W - M - w + 20 : M - 10, y = 880 + i * 178, rot = (i % 2 ? 1 : -1) * (0.02 + r() * 0.02);
@@ -208,7 +208,7 @@
           ctx.restore();
           tape(ctx, i % 2 ? x + w - 30 : x + 30, y + 8, 120, (i % 2 ? 0.6 : -0.6), HI[(i + 1) % HI.length], r);
         });
-        ctx.fillStyle = "#fffdf6"; ctx.globalAlpha = 0.85; ctx.font = `28px ${MONO}`; K.text(ctx, "Words count every fic you opened, finished or not. Reading time assumes 250 words a minute.", M, 1640, W - 2 * M, 40, 2); ctx.globalAlpha = 1;
+        ctx.fillStyle = "#fffdf6"; ctx.globalAlpha = 0.85; ctx.font = `28px ${MONO}`; K.text(ctx, K.lx("Words count every fic you opened, finished or not. Reading time assumes 250 words a minute."), M, 1640, W - 2 * M, 40, 2); ctx.globalAlpha = 1;
         return C.ink;
       },
       months(ctx, st, o, k) {
@@ -252,7 +252,7 @@
           ctx.strokeStyle = "#141414"; ctx.lineWidth = 5; ctx.beginPath(); ctx.ellipse(x - 3, sy + 4, 6, 20, 0, Math.PI / 2, Math.PI * 1.5); ctx.stroke(); }
         ctx.restore();
         ctx.fillStyle = "#141414"; ctx.globalAlpha = 0.85; ctx.font = `28px ${MONO}`;
-        K.text(ctx, String(st.year) === "2026" ? "AO3 was offline 29 Oct to 15 Nov 2026, so those days are blank for everyone. Rereads count in the month you last opened them." : "AO3 only remembers the last time you opened each fic, so rereads count in the month you last visited.", M, 1620, W - 2 * M, 38, 3);
+        K.text(ctx, String(st.year) === "2026" ? K.lx("AO3 was offline 29 Oct to 15 Nov 2026, so those days are blank for everyone. Rereads count in the month you last opened them.") : K.lx("AO3 only remembers the last time you opened each fic, so rereads count in the month you last visited."), M, 1620, W - 2 * M, 38, 3);
         ctx.globalAlpha = 1;
         return C.paper;
       },
@@ -264,7 +264,7 @@
         ransom(ctx, st.kind === "writer" ? "on AO3, written." : "on AO3, wrapped.", M, 1010, 86, W - 2 * M, r, 110);
         K.sticker(ctx, M, 1220, W - 2 * M, 300, C.sun);
         ctx.fillStyle = "#141414"; ctx.font = `600 40px ${MONO}`;
-        const line = st.kind === "writer" ? `${K.fmt(st.works)} works and ${K.fmt(st.words)} words, written.` : `${K.fmt(st.works)} fics, ${K.fmt(st.words)} words, and one very full History page.`;
+        const line = st.kind === "writer" ? `${K.fmt(st.works)} works and ${K.fmt(st.words)} words, written.` : `${K.fmt(st.works)} fics, ${K.fmt(st.words)} words, and one very full ${K.lx("History")} page.`;
         K.text(ctx, line, M + 44, 1320, W - 2 * M - 88, 58, 3);
         ctx.save(); ctx.translate(640, 1660); ctx.rotate(-0.08); ctx.fillStyle = "#fff06a"; ctx.font = `700 76px ${HAND}`; ctx.fillText("no regrets!!", 0, 0); ctx.restore();
         arrow(ctx, 700, 1600, 620, 1530, "#fff06a");

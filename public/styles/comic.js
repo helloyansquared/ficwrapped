@@ -185,7 +185,7 @@
     const h = 28 + s + (ls.length - 1) * lh; capBox(ctx, X0, 66, Math.min(X1 - X0, tw + 44), h, YE);
     ctx.fillStyle = BK; ls.forEach((l, i) => ctx.fillText(l, X0 + 22, 66 + 14 + s * 0.84 + i * lh, mw));
   }
-  const noteText = st => String(st.year) === "2026" ? "AO3 was offline 29 Oct to 15 Nov 2026, so those days are blank for everyone. Rereads count in the month you last opened them." : "AO3 only remembers the last time you opened each fic, so rereads count in the month you last visited.";
+  const noteText = st => String(st.year) === "2026" ? K.lx("AO3 was offline 29 Oct to 15 Nov 2026, so those days are blank for everyone. Rereads count in the month you last opened them.") : K.lx("AO3 only remembers the last time you opened each fic, so rereads count in the month you last visited.");
   // small print in a full-width yellow box at the foot of the page
   function footnote(ctx, str, top) {
     capBox(ctx, X0, top, X1 - X0, Y1 - top, YE);
@@ -204,7 +204,7 @@
     letter(ctx, "ON AO3,", 540, 920, 96, { fill: WH, ow: 5, ext: BK, depth: 6, align: "center" });
     sfx(ctx, writer ? "WRITTEN!" : "WRAPPED!", 540, 1130, 150, 236, 900, { fill: MG, ext: YE });
     // the totals, said by someone just out of the panel
-    const line = (writer ? `${K.plural(st.works, "work")} ${st.year === "all" ? "posted" : "posted or updated"}, ${K.fmt(st.words)} words written.` : `${K.fmt(st.works)} fics, ${K.fmt(st.words)} words, and one very full History page.`).toUpperCase();
+    const line = (writer ? `${K.plural(st.works, "work")} ${st.year === "all" ? "posted" : "posted or updated"}, ${K.fmt(st.words)} words written.` : `${K.fmt(st.works)} fics, ${K.fmt(st.words)} words, and one very full ${K.lx("History")} page.`).toUpperCase();
     ctx.font = L(42); const ls = K.lines(ctx, line, 620, 4), lh = 52, tw = Math.max(...ls.map(l => ctx.measureText(l).width));
     const rx = tw / 2 / 0.78 + 18, ry = ls.length * lh / 2 / 0.64 + 14, cy = 1270 + ry;
     balloon(ctx, 566, cy, rx, ry, 150, Math.min(1745, cy + ry + 150));
@@ -232,8 +232,8 @@
     return C.violet;
   }
   function numbers(ctx, st, o, k) {
-    const rows = [[K.fmt(st.words), "words, give or take"], [st.novels >= 1 ? `≈ ${st.novels}` : "< 1", st.novels === 1 ? "novel's worth" : "novels' worth"], [K.fmt(st.hours), st.hours === 1 ? "hour of reading" : "hours of reading"], [K.fmt(st.visits), "visits in total"]];
-    return numbersPage(ctx, st, k, "You opened…", K.fmt(st.works), st.works === 1 ? "fic" : "different fics", rows, "Words count every fic you opened, finished or not. Reading time assumes 250 words a minute.");
+    const rows = [[K.fmt(st.words), "words, give or take"], [st.novels >= 1 ? `≈ ${st.novels}` : "< 1", st.novels === 1 ? "novel's worth" : "novels' worth"], [K.fmt(st.hours), st.hours === 1 ? "hour of reading" : "hours of reading"], [K.fmt(st.visits), K.lx("visits in total")]];
+    return numbersPage(ctx, st, k, K.lx("You opened…"), K.fmt(st.works), st.works === 1 ? "fic" : "different fics", rows, K.lx("Words count every fic you opened, finished or not. Reading time assumes 250 words a minute."));
   }
   function wwords(ctx, st, o, k) {
     const rows = [[K.fmt(st.works), st.year === "all" ? (st.works === 1 ? "work" : "works") : (st.works === 1 ? "work posted or updated" : "works posted or updated")],
@@ -285,7 +285,7 @@
     letter(ctx, K.fmt(max), bx - 6, by + 48, 200, { fill: YE, ow: 6, ext: BK, depth: 10, align: "center", maxW: 380, min: 80 });
     letter(ctx, max === 1 ? "FIC" : "FICS", bx, by + 116, 58, { fill: WH, ow: 4, align: "center" });
     caption(ctx, b >= 0 ? `Meanwhile, in ${K.MONTHS_LONG[b]}…` : "A quiet year…", X0 + 28, S0 + 28, { size: 40, bg: WH, maxW: 470, lines: 2 });
-    caption(ctx, b >= 0 ? "Your biggest month" : "Nothing opened", X0 + 28, S1 - 28, { size: 34, bg: WH, bottom: true, maxW: 400 });
+    caption(ctx, b >= 0 ? "Your biggest month" : K.lx("Nothing opened"), X0 + 28, S1 - 28, { size: 34, bg: WH, bottom: true, maxW: 400 });
     // three tiers of four; inside a tier the widths follow the counts, with a floor so every month keeps a readable panel
     const T0 = 950, T1 = 1592, th = (T1 - T0 - 2 * G) / 3, rows = [[T0, T0]];
     for (let t = 1; t < 3; t++) { const yc = T0 + t * th + (t - 0.5) * G, s = t % 2 ? 10 : -10; rows.push([yc + s, yc - s]); }
@@ -388,7 +388,7 @@
     const ry = Math.max(120, Math.min(250, (ch - 150) / 2));
     burst(ctx, bcx, bcy, Math.min(430, ry * 1.8), ry, { n: 18, seed: "rr", fill: YE, shadow: MG });
     letter(ctx, `${K.fmt(v)}×`, bcx - 4, bcy + ry * 0.36, ry * 1.02, { fill: BK, ext: WH, depth: 8, align: "center", maxW: Math.min(560, ry * 2.4), min: 60 });
-    letter(ctx, v === 1 ? "VISIT" : "VISITS", bcx, bcy + ry * 0.66, Math.max(34, ry * 0.26), { fill: BK, align: "center" });
+    letter(ctx, v === 1 ? K.lx("VISIT") : K.lx("VISITS"), bcx, bcy + ry * 0.66, Math.max(34, ry * 0.26), { fill: BK, align: "center" });
     caption(ctx, v > 1 ? "You kept coming back." : "Every fic got one visit. Restraint.", X1 - 26, Y1 - 26, { size: 36, right: true, bottom: true, maxW: 900 });
     return C.violet;
   }

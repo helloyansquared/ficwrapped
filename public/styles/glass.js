@@ -308,7 +308,7 @@
     shrink(ctx, yr, W - 420, 232, 700, SERIF, 120); ctx.fillStyle = LIGHT; centred(ctx, yr, W / 2, 1140, W - 420);
     scroll(ctx, 236, 1210, W - 472, 70);
     ctx.fillStyle = INK; ctx.font = `italic 46px ${BODY}`; centred(ctx, writer ? "on AO3, written." : "on AO3, wrapped.", W / 2, 1259, W - 540);
-    const line = writer ? `${K.plural(st.works, "work")} ${st.year === "all" ? "posted" : "posted or updated"}, ${K.fmt(st.words)} words written.` : `${K.fmt(st.works)} fics, ${K.fmt(st.words)} words, and one very full History page.`;
+    const line = writer ? `${K.plural(st.works, "work")} ${st.year === "all" ? "posted" : "posted or updated"}, ${K.fmt(st.words)} words written.` : `${K.fmt(st.works)} fics, ${K.fmt(st.words)} words, and one very full ${K.lx("History")} page.`;
     ctx.font = `38px ${BODY}`; const ls = K.lines(ctx, line, W - 420, 3);
     calm(ctx, 170, 1318, W - 340, 60 + ls.length * 52, PARCH, 10);
     ctx.fillStyle = INK; ls.forEach((l, i) => centred(ctx, l, W / 2, 1366 + i * 52, W - 420));
@@ -354,9 +354,9 @@
     return C.ink;
   }
   function numbers(ctx, st) {
-    return bigCount(ctx, st, "You opened", K.fmt(st.works), st.works === 1 ? "fic" : "different fics",
-      [[K.fmt(st.words), "words, give or take"], [st.novels >= 1 ? `≈ ${st.novels}` : "< 1", st.novels === 1 ? "novel's worth" : "novels' worth"], [K.fmt(st.hours), st.hours === 1 ? "hour of reading" : "hours of reading"], [K.fmt(st.visits), "visits in total"]],
-      "Words count every fic you opened, finished or not. Reading time assumes 250 words a minute.");
+    return bigCount(ctx, st, K.lx("You opened"), K.fmt(st.works), st.works === 1 ? "fic" : "different fics",
+      [[K.fmt(st.words), "words, give or take"], [st.novels >= 1 ? `≈ ${st.novels}` : "< 1", st.novels === 1 ? "novel's worth" : "novels' worth"], [K.fmt(st.hours), st.hours === 1 ? "hour of reading" : "hours of reading"], [K.fmt(st.visits), K.lx("visits in total")]],
+      K.lx("Words count every fic you opened, finished or not. Reading time assumes 250 words a minute."));
   }
   function wwords(ctx, st) {
     return bigCount(ctx, st, "You wrote", K.fmt(st.words), st.year === "all" ? "words on AO3" : `words in ${st.year}`,
@@ -427,7 +427,7 @@
       } });
     ctx.strokeStyle = LEAD; ctx.lineWidth = 13; ctx.strokeRect(...sq);
     ctx.fillStyle = C.ink; ctx.globalAlpha = 0.82; ctx.font = `28px ${BODY}`;
-    K.text(ctx, String(st.year) === "2026" ? "AO3 was offline 29 Oct to 15 Nov 2026, so those days are blank for everyone. Rereads count in the month you last opened them." : "AO3 only remembers the last time you opened each fic, so rereads count in the month you last visited.", M, 1600, W - 2 * M, 38, 3);
+    K.text(ctx, String(st.year) === "2026" ? K.lx("AO3 was offline 29 Oct to 15 Nov 2026, so those days are blank for everyone. Rereads count in the month you last opened them.") : K.lx("AO3 only remembers the last time you opened each fic, so rereads count in the month you last visited."), M, 1600, W - 2 * M, 38, 3);
     ctx.globalAlpha = 1;
     return C.paper;
   }
@@ -493,7 +493,7 @@
     ctx.fillStyle = INK; y = K.text(ctx, nm, L, y, R - L, Math.round(s * 1.1), 2);
     ctx.font = `italic 34px ${BODY}`; ctx.fillText((writer ? "Writer type: " : "Reader type: ") + st.type.name.replace(/^The /, ""), L, y + 6, R - L); y += 86;
     const stats = writer ? [["Works", K.fmt(st.works)], ["Words", K.fmt(st.words)], [all ? "Hits" : "Hits, all-time", K.fmt(st.hits)], [all ? "Kudos" : "Kudos, all-time", K.fmt(st.kudos)]]
-      : [["Works", K.fmt(st.works)], ["Words", K.fmt(st.words)], ["Visits", K.fmt(st.visits)], ["Fandoms", K.fmt(st.fandoms.length)]];
+      : [["Works", K.fmt(st.works)], ["Words", K.fmt(st.words)], [K.lx("Visits"), K.fmt(st.visits)], ["Fandoms", K.fmt(st.fandoms.length)]];
     stats.forEach(([key, v], i) => { const x = L + (i % 2) * ((R - L) / 2), yy = y + Math.floor(i / 2) * 110; ctx.fillStyle = INK; ctx.font = `600 28px ${SERIF}`; ctx.fillText(key + ":", x, yy); shrink(ctx, v, (R - L) / 2 - 20, 54, 700, SERIF, 34); ctx.fillText(v, x, yy + 58); });
     return C.lilac;
   }

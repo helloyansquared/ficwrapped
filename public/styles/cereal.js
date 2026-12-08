@@ -325,7 +325,7 @@
       ctx.fillStyle = NAVY; ctx.textAlign = "center"; ctx.font = B(26); ctx.fillText("EDITION", 0, 66); ctx.textAlign = "left";
     });
     // what's in the box
-    const line = writer ? `${K.plural(st.works, "work")} ${all ? "posted" : "posted or updated"}, ${K.fmt(st.words)} words written.` : `${K.fmt(st.works)} fics, ${K.fmt(st.words)} words, and one very full History page.`;
+    const line = writer ? `${K.plural(st.works, "work")} ${all ? "posted" : "posted or updated"}, ${K.fmt(st.words)} words written.` : `${K.fmt(st.works)} fics, ${K.fmt(st.words)} words, and one very full ${K.lx("History")} page.`;
     ctx.font = B(38, 800); const ls = K.lines(ctx, line, W - 2 * M - 80, 3), ph = 40 + ls.length * 48;
     F.STYLES.cereal.panel(ctx, M, 1592, W - 2 * M, ph, WHITE, 26, true);
     ctx.fillStyle = NAVY; ctx.textAlign = "center"; ls.forEach((l, i) => ctx.fillText(l, W / 2, 1592 + 56 + i * 48)); ctx.textAlign = "left";
@@ -341,12 +341,12 @@
     const serv = writer ? `${pl(st.works, "serving", "servings")} ${all ? "posted" : "posted or updated in " + st.year}` : `${pl(st.works, "serving", "servings")} ${all ? "all time" : "per year"}`;
     const size = `1 ${unit} (${K.fmt(st.avgWords)} words)`;
     const amount = writer ? (all ? "Amount written, all time" : `Amount written in ${st.year}`) : (all ? "Amount, all time" : "Amount per year");
-    const hero = writer ? ["Words written", K.fmt(st.words)] : [st.works === 1 ? "Fic opened" : "Fics opened", K.fmt(st.works)];
+    const hero = writer ? ["Words written", K.fmt(st.words)] : [st.works === 1 ? K.lx("Fic opened") : K.lx("Fics opened"), K.fmt(st.works)];
     const rows = writer
       ? [[all ? "Works" : "Works posted or updated", K.fmt(st.works)], ["Novels' worth", st.novels >= 1 ? `≈ ${st.novels}` : "< 1"], [st.fandoms.length === 1 ? "Fandom" : "Fandoms", K.fmt(st.fandoms.length)]]
-      : [["Words", K.fmt(st.words)], [st.novels === 1 ? "Novel's worth" : "Novels' worth", st.novels >= 1 ? `≈ ${st.novels}` : "< 1"], [st.hours === 1 ? "Hour of reading" : "Hours of reading", K.fmt(st.hours)], [st.visits === 1 ? "Visit" : "Visits", K.fmt(st.visits)]];
+      : [["Words", K.fmt(st.words)], [st.novels === 1 ? "Novel's worth" : "Novels' worth", st.novels >= 1 ? `≈ ${st.novels}` : "< 1"], [st.hours === 1 ? "Hour of reading" : "Hours of reading", K.fmt(st.hours)], [st.visits === 1 ? K.lx("Visit") : K.lx("Visits"), K.fmt(st.visits)]];
     const note = (tg.length ? `* % Daily Value: the share of your ${writer ? "works" : "fics"} carrying each tag. ` : "") +
-      (writer ? (all ? "From your AO3 Statistics page." : `Counts the words in the chapters you posted in ${st.year}, from your AO3 Statistics page.`) : "Words count every fic you opened, finished or not. Reading time assumes 250 words a minute.");
+      (writer ? (all ? "From your AO3 Statistics page." : `Counts the words in the chapters you posted in ${st.year}, from your AO3 Statistics page.`) : K.lx("Words count every fic you opened, finished or not. Reading time assumes 250 words a minute."));
     // drawn twice: once to measure at a scale u, once for real
     const run = (u, draw) => {
       let y = top + 30 * u;
@@ -532,7 +532,7 @@
     const ms = st.months && st.months.length === 12 ? st.months : Array(12).fill(0), max = Math.max(0, ...ms), b = max ? (ms[st.busiest] === max ? st.busiest : ms.indexOf(max)) : -1;
     heading(ctx, "Your reading year", 330, k, true);
     ctx.fillStyle = NAVY; ctx.font = B(36, 600);
-    K.text(ctx, b >= 0 ? `${K.MONTHS_LONG[b]} was your biggest month, with ${K.fmt(ms[b])} fic${ms[b] === 1 ? "" : "s"}.` : "A quiet year on the History page.", M, 412, W - 2 * M, 44, 2);
+    K.text(ctx, b >= 0 ? `${K.MONTHS_LONG[b]} was your biggest month, with ${K.fmt(ms[b])} fic${ms[b] === 1 ? "" : "s"}.` : K.lx("A quiet year on the History page."), M, 412, W - 2 * M, 44, 2);
     const { c: cols, r: rows, cell } = MZ, mz = mazeOf(), px0 = M - 14, px1 = W - M + 14, ptop = 486, pbot = 1704;
     F.STYLES.cereal.panel(ctx, px0, ptop, px1 - px0, pbot - ptop, WHITE, 26, true);
     const gx = (W - cols * cell) / 2, gy = 632, cc = i => [gx + (i % cols) * cell + cell / 2, gy + Math.floor(i / cols) * cell + cell / 2];
@@ -568,7 +568,7 @@
     ctx.fillStyle = NAVY; ctx.font = B(22); ctx.textAlign = "right"; ctx.fillText("FINISH", fx - 72, fy + 28); ctx.textAlign = "left";
     ctx.font = B(22); ctx.fillText("START", gx + cell * 0.5 + 46, gy - 16);
     ctx.fillStyle = NAVY; ctx.font = B(24, 400);
-    K.text(ctx, String(st.year) === "2026" ? "AO3 was offline 29 Oct to 15 Nov 2026, so those days are blank for everyone. Rereads count in the month you last opened them." : "AO3 only remembers the last time you opened each fic, so rereads count in the month you last visited.", gx, fy + 68, fx - 96 - gx, 30, 3);
+    K.text(ctx, String(st.year) === "2026" ? K.lx("AO3 was offline 29 Oct to 15 Nov 2026, so those days are blank for everyone. Rereads count in the month you last opened them.") : K.lx("AO3 only remembers the last time you opened each fic, so rereads count in the month you last visited."), gx, fy + 68, fx - 96 - gx, 30, 3);
     return C.mint;
   }
 
@@ -699,7 +699,7 @@
     ctx.fillStyle = NAVY; y = K.text(ctx, nm, L, y, R - L, Math.round(ns * 1.1), 2);
     ctx.font = B(34, 600); ctx.fillStyle = C.hot; ctx.fillText(`${writer ? "Writer" : "Reader"} type: ${st.type.name.replace(/^The /, "")}`, L, y + 8, R - L); y += 46;
     const stats = writer ? [["Works", K.fmt(st.works)], ["Words", K.fmt(st.words)], [all ? "Hits" : "Hits, all-time", K.fmt(st.hits)], [all ? "Kudos" : "Kudos, all-time", K.fmt(st.kudos)]]
-      : [["Works", K.fmt(st.works)], ["Words", K.fmt(st.words)], ["Visits", K.fmt(st.visits)], ["Fandoms", K.fmt(st.fandoms.length)]];
+      : [["Works", K.fmt(st.works)], ["Words", K.fmt(st.words)], [K.lx("Visits"), K.fmt(st.visits)], ["Fandoms", K.fmt(st.fandoms.length)]];
     // the stats on a yellow block: two rows of two, or one row of four when the name took the room
     const bt = y + 6, bb = bot - 22, room = bb - bt, two = room >= 236;
     ctx.beginPath(); ctx.roundRect(x0 + 20, bt, x1 - x0 - 40, bb - bt, 14); ctx.fillStyle = C.sun; ctx.fill(); ctx.lineWidth = 4; ctx.strokeStyle = NAVY; ctx.stroke();

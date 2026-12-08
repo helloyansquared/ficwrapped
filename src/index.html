@@ -470,6 +470,7 @@ function setData(payload, from) {
   }
   if (!payload || !FW.validItems(payload.items)) { status("That file doesn't look like AO3 History data.", true); return; }
   DATA = { user: String(payload.user || "").slice(0, 40), year: payload.year === "all" ? "all" : Number(payload.year) || thisYear, items: payload.items, at: payload.at || new Date().toISOString() };
+  if (payload.src === "bookmarks") DATA.src = "bookmarks";
   if (!store.set(DKEY, DATA)) status("This history is too big for your browser to remember, so it will be gone if you reload. Save the cards or the offline page now.", true);
   render();
 }
@@ -481,20 +482,24 @@ function counted(t) { if (!window.Found) return; if (isSample()) { if (t === "ma
 async function render() {
   const writer = DATA.kind === "writer";
   $("wrapped").classList.toggle("writer", writer);
+  const bm = !writer && DATA.src === "bookmarks";
+  FWCards.mode = bm ? "bookmarks" : null; // card wording: "saved" instead of "opened", Bookmarks instead of History
+  $("csv").textContent = bm ? "Bookmarks CSV" : "History CSV"; $("offline").textContent = bm ? "Offline Bookmarks page" : "Offline History page";
   if (writer) return renderWriter();
-  STATS = FW.computeStats(DATA.items, DATA.year);
+  STATS = FW.computeStats(DATA.items, DATA.year, { src: DATA.src });
   if (!STATS.works) {
     const years = Array.from(new Set(DATA.items.map(i => (i.lv || "").slice(0, 4)).filter(Boolean))).sort().reverse();
-    status(`No fics found for ${DATA.year}. ${years.length ? "Your data covers " + years.join(", ") + ". Pick one of those years: in the FicWrapped box on AO3, or in the Year menu below if you pasted your History." : ""}`, true);
+    status(`No ${bm ? "bookmarked " : ""}fics found for ${DATA.year}. ${years.length ? "Your data covers " + years.join(", ") + ". Pick one of those years: in the FicWrapped box on AO3, or in the Year menu below if you pasted your History." : ""}`, true);
     return;
   }
   counted("made");
+  if (bm && window.Found && Found.step && !isSample()) Found.step("bookmarks"); // Bookmarks Wrapped use, counted apart; "made" stays comparable
   IDS = FWCards.plan(STATS); cur = 0;
   Object.keys(thumbsCache).forEach(k => delete thumbsCache[k]);
   await fontsLoad();
   const who = DATA.user ? `${DATA.user}'s` : "Your";
-  $("wTitle").textContent = `${who} ${DATA.year === "all" ? "all-time" : DATA.year} AO3 Wrapped`;
-  $("wLede").textContent = `${fmt(STATS.works)} fics, ${fmt(STATS.words)} words, ${STATS.fandoms.length} fandom${STATS.fandoms.length === 1 ? "" : "s"}. Tap the right side of the card for the next one.` + (STATS.textOnly ? " Pasted text doesn't say which tags are characters, so the characters and tags cards are skipped. Use the bookmark for the full set." : "");
+  $("wTitle").textContent = `${who} ${DATA.year === "all" ? "all-time" : DATA.year} AO3 Wrapped` + (bm ? ": Bookmarks Edition" : "");
+  $("wLede").textContent = `${fmt(STATS.works)} ${bm ? "bookmarked " : ""}fics, ${fmt(STATS.words)} words, ${STATS.fandoms.length} fandom${STATS.fandoms.length === 1 ? "" : "s"}. Tap the right side of the card for the next one.` + (STATS.textOnly ? " Pasted text doesn't say which tags are characters, so the characters and tags cards are skipped. Use the bookmark for the full set." : "");
   topDone(); $("wrapped").classList.add("on"); showPicked();
   drawCurrent(); buildThumbs(); altText(); drawPoster();
   $("wrapped").scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
@@ -745,7 +750,7 @@ function altText() {
       <p><b>Writer type</b>: ${esc(s.type.name)}. ${esc(s.type.line)}</p>`;
     return;
   }
-  $("altText").innerHTML = `<p>${fmt(s.works)} fics, ${fmt(s.words)} words (about ${s.novels} novels, ${fmt(s.hours)} hours), ${fmt(s.visits)} visits.</p>
+  $("altText").innerHTML = `<p>${fmt(s.works)} ${s.src === "bookmarks" ? "bookmarked fics" : "fics"}, ${fmt(s.words)} words (about ${s.novels} novels, ${fmt(s.hours)} hours)${s.src === "bookmarks" ? "" : `, ${fmt(s.visits)} visits`}.</p>
     <p><b>Top fandoms</b></p><ol>${li(s.fandoms, x => x.short)}</ol>${s.ships.length ? `<p><b>Top ships</b></p><ol>${li(s.ships)}</ol>` : ""}${s.chars.length ? `<p><b>Top characters</b></p><ol>${li(s.chars)}</ol>` : ""}
     ${s.tags.length ? `<p><b>Top tags</b>: ${s.tags.slice(0, 10).map(t => esc(t.name)).join(", ")}</p>` : ""}
     ${s.reread ? `<p><b>Most visited</b>: ${esc(s.reread.t)} by ${esc(s.reread.a.join(", "))}, ${fmt(s.reread.v)} visits.</p>` : ""}
@@ -753,7 +758,7 @@ function altText() {
 }
 
 // saving & sharing
-const fname = id => `ao3-wrapped-${DATA.kind === "writer" ? "writers-edition-" : ""}${DATA.year}-${String(IDS.indexOf(id) + 1).padStart(2, "0")}-${id}.png`;
+const fname = id => `ao3-wrapped-${DATA.kind === "writer" ? "writers-edition-" : DATA.src === "bookmarks" ? "bookmarks-" : ""}${DATA.year}-${String(IDS.indexOf(id) + 1).padStart(2, "0")}-${id}.png`;
 const toBlob = c => new Promise(r => c.toBlob(r, "image/png"));
 // card = false for the History exports (CSV, offline page): they are not "saved a card" and get no Supporter Pack note.
 function download(blob, name, card = true) { const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); if (window.Found && Found.event) { if (card) counted("saved"); Found.ask(); } if (card) nudge(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500); }
@@ -766,7 +771,7 @@ $("saveAll").onclick = async () => {
   for (const f of files) { download(f, f.name); await new Promise(r => setTimeout(r, 350)); }
 };
 // One caption for the share sheet and for "Copy caption": a line with our address, then suggested tags.
-const caption = () => FW.caption(DATA.year, DATA.kind === "writer", SITE);
+const caption = () => FW.caption(DATA.year, DATA.kind === "writer", SITE, DATA.src);
 const capNote = (t, ok) => { $("capMsg").textContent = t; $("capMsg").classList.toggle("ok", !!ok); };
 $("share").onclick = async () => {
   if (themeWall(Object.assign(() => $("share").onclick(), { share: true }))) return;
@@ -964,15 +969,16 @@ if (savedLic && savedLic.key) {
 }
 window.addEventListener("storage", e => { let v = null; try { v = JSON.parse(e.newValue || "null"); } catch (x) {} if (e.key === LKEY && v && v.key) { setPro(true); $("keyMsg").textContent = "Supporter Pack unlocked. Thank you!"; $("keyMsg").className = "ok"; } });
 
-const posterName = ext => `ao3-wrapped-${DATA.kind === "writer" ? "writers-edition-" : ""}${DATA.year}-poster.${ext}`;
+const posterName = ext => `ao3-wrapped-${DATA.kind === "writer" ? "writers-edition-" : DATA.src === "bookmarks" ? "bookmarks-" : ""}${DATA.year}-poster.${ext}`;
 $("posterPng").onclick = async () => { await fontsLoad(); download(await toBlob(FWCards.poster(document.createElement("canvas"), STATS, { user: DATA.user, theme: $("theme").value })), posterName("png")); };
 $("posterPdf").onclick = async () => { await fontsLoad(); download(await FWCards.pdfFromCanvas(FWCards.poster(document.createElement("canvas"), STATS, { user: DATA.user, theme: $("theme").value })), posterName("pdf")); };
-$("csv").onclick = () => download(new Blob([FW.toCSV(DATA.items)], { type: "text/csv;charset=utf-8" }), `ao3-history-${DATA.user || "me"}.csv`, false);
+$("csv").onclick = () => download(new Blob([FW.toCSV(DATA.items, DATA.src)], { type: "text/csv;charset=utf-8" }), `ao3-${DATA.src === "bookmarks" ? "bookmarks" : "history"}-${DATA.user || "me"}.csv`, false);
 $("offline").onclick = () => {
-  const rows = DATA.items.map(i => i.del ? `<tr><td>${esc(i.lv)}</td><td colspan="6"><i>Deleted work</i></td></tr>` :
-    `<tr><td>${esc(i.lv)}</td><td>${i.id ? `<a href="https://archiveofourown.org/works/${i.id}">${esc(i.t)}</a>` : esc(i.t)}</td><td>${esc(i.a.join(", "))}</td><td>${esc((i.f || []).join(", "))}</td><td>${esc((i.r || []).join(", "))}</td><td>${fmt(i.w)}</td><td>${i.v}${i.mfl ? " · later" : ""}</td></tr>`).join("");
-  const html = `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>AO3 History${DATA.user ? " of " + esc(DATA.user) : ""}</title><style>body{font:15px/1.5 system-ui,sans-serif;margin:20px;color:#1d1b36}input{font:inherit;padding:8px;width:min(500px,100%);margin:10px 0;border:2px solid #1d1b36;border-radius:8px}table{border-collapse:collapse;width:100%}td,th{border-bottom:1px solid #ddd;padding:6px 8px;text-align:left;vertical-align:top}th{background:#e9e4ff;position:sticky;top:0}a{color:#4b2fd6}</style></head><body><h1>AO3 History${DATA.user ? " of " + esc(DATA.user) : ""}</h1><p>${fmt(DATA.items.length)} entries, saved ${esc(DATA.at.slice(0, 10))} with FicWrapped. Search filters every column.</p><input id="q" type="search" placeholder="Search titles, authors, fandoms, ships" aria-label="Search"><table><thead><tr><th>Last visited</th><th>Title</th><th>Author</th><th>Fandoms</th><th>Relationships</th><th>Words</th><th>Visits</th></tr></thead><tbody id="b">${rows}</tbody></table><script>document.getElementById("q").oninput=function(){var q=this.value.toLowerCase();document.querySelectorAll("#b tr").forEach(function(r){r.style.display=r.textContent.toLowerCase().indexOf(q)>-1?"":"none"})}<\/script></body></html>`;
-  download(new Blob([html], { type: "text/html" }), `ao3-history-${DATA.user || "me"}.html`, false);
+  const bmk = DATA.src === "bookmarks", what = bmk ? "AO3 Bookmarks" : "AO3 History";
+  const rows = DATA.items.map(i => i.del ? `<tr><td>${esc(i.lv)}</td><td colspan="${bmk ? 5 : 6}"><i>Deleted work</i></td></tr>` :
+    `<tr><td>${esc(i.lv)}</td><td>${i.id ? `<a href="https://archiveofourown.org/works/${i.id}">${esc(i.t)}</a>` : esc(i.t)}</td><td>${esc(i.a.join(", "))}</td><td>${esc((i.f || []).join(", "))}</td><td>${esc((i.r || []).join(", "))}</td><td>${fmt(i.w)}</td>${bmk ? "" : `<td>${i.v}${i.mfl ? " · later" : ""}</td>`}</tr>`).join("");
+  const html = `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${what}${DATA.user ? " of " + esc(DATA.user) : ""}</title><style>body{font:15px/1.5 system-ui,sans-serif;margin:20px;color:#1d1b36}input{font:inherit;padding:8px;width:min(500px,100%);margin:10px 0;border:2px solid #1d1b36;border-radius:8px}table{border-collapse:collapse;width:100%}td,th{border-bottom:1px solid #ddd;padding:6px 8px;text-align:left;vertical-align:top}th{background:#e9e4ff;position:sticky;top:0}a{color:#4b2fd6}</style></head><body><h1>${what}${DATA.user ? " of " + esc(DATA.user) : ""}</h1><p>${fmt(DATA.items.length)} entries, saved ${esc(DATA.at.slice(0, 10))} with FicWrapped. Search filters every column.</p><input id="q" type="search" placeholder="Search titles, authors, fandoms, ships" aria-label="Search"><table><thead><tr><th>${bmk ? "Bookmarked" : "Last visited"}</th><th>Title</th><th>Author</th><th>Fandoms</th><th>Relationships</th><th>Words</th>${bmk ? "" : "<th>Visits</th>"}</tr></thead><tbody id="b">${rows}</tbody></table><script>document.getElementById("q").oninput=function(){var q=this.value.toLowerCase();document.querySelectorAll("#b tr").forEach(function(r){r.style.display=r.textContent.toLowerCase().indexOf(q)>-1?"":"none"})}<\/script></body></html>`;
+  download(new Blob([html], { type: "text/html" }), `ao3-${bmk ? "bookmarks" : "history"}-${DATA.user || "me"}.html`, false);
 };
 // Left Right Story is a Christmas party game: drop its link after Boxing Day.
 { const lr = document.getElementById("moreLR"); if (lr && Date.now() > Date.UTC(2026, 11, 27)) lr.remove(); }

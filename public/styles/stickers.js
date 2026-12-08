@@ -406,7 +406,7 @@
     const lw = Math.min(W - 2 * M - 30, tw + 130), lh = 64 + fl.ls.length * nlh, ly = 236;
     const yr = st.year === "all" ? "Ever" : String(st.year), ys = alphaFit(ctx, yr, W - 2 * M + 60, 360, 160);
     const wTxt = writer ? "on AO3, written." : "on AO3, wrapped.", ws = sz(ctx, wTxt, W - 2 * M - 60, 84, 700, 50);
-    const line = writer ? `${plural(st.works, "work")} ${st.year === "all" ? "posted" : "posted or updated"}, ${K.fmt(st.words)} words written.` : `${plural(st.works, "fic")}, ${K.fmt(st.words)} words, and one very full History page.`;
+    const line = writer ? `${plural(st.works, "work")} ${st.year === "all" ? "posted" : "posted or updated"}, ${K.fmt(st.words)} words written.` : `${plural(st.works, "fic")}, ${K.fmt(st.words)} words, and one very full ${K.lx("History")} page.`;
     const sw = W - 2 * M - 40; ctx.font = fr(46, 500); const sl = K.lines(ctx, line, sw - 110, 3), sh = 70 + sl.length * 60;
     // stack it all, then share the spare height between the gaps
     const hYear = ys * 0.98, hWord = ws * 1.3, DECO = 240, gaps = [44, 40, 60, 46], weight = [0.18, 0.12, 0.45, 0.25];
@@ -573,9 +573,9 @@
     return backCol(k);
   }
   function numbers(ctx, st, o, k) {
-    return numbersCard(ctx, st, k, "You opened", K.fmt(st.works), st.works === 1 ? "fic" : "different fics",
-      [[K.fmt(st.words), "words, give or take"], [st.novels >= 1 ? `≈ ${st.novels}` : "< 1", st.novels === 1 ? "novel's worth" : "novels' worth"], [K.fmt(st.hours), st.hours === 1 ? "hour of reading" : "hours of reading"], [K.fmt(st.visits), "visits in total"]],
-      "Words count every fic you opened, finished or not. Reading time assumes 250 words a minute.");
+    return numbersCard(ctx, st, k, K.lx("You opened"), K.fmt(st.works), st.works === 1 ? "fic" : "different fics",
+      [[K.fmt(st.words), "words, give or take"], [st.novels >= 1 ? `≈ ${st.novels}` : "< 1", st.novels === 1 ? "novel's worth" : "novels' worth"], [K.fmt(st.hours), st.hours === 1 ? "hour of reading" : "hours of reading"], [K.fmt(st.visits), K.lx("visits in total")]],
+      K.lx("Words count every fic you opened, finished or not. Reading time assumes 250 words a minute."));
   }
   function wwords(ctx, st, o, k) {
     const all = st.year === "all";
@@ -589,7 +589,7 @@
   function months(ctx, st, o, k) {
     const ms = st.months && st.months.length === 12 ? st.months : Array(12).fill(0), max = Math.max(0, ...ms), b = max > 0 ? (ms[st.busiest] === max ? st.busiest : ms.indexOf(max)) : -1, all = st.year === "all";
     heading(ctx, all ? "Month by month" : "Your reading year", 330, k, true);
-    const sb = sub(ctx, b < 0 ? "No visit dates to sort by month." : `${all ? "Across the years, " : ""}${K.MONTHS_LONG[b]} was your biggest month, with ${plural(ms[b], "fic")}.`, 412, 40);
+    const sb = sub(ctx, b < 0 ? K.lx("No visit dates to sort by month.") : `${all ? "Across the years, " : ""}${K.MONTHS_LONG[b]} was your biggest month, with ${plural(ms[b], "fic")}.`, 412, 40);
     const top = sb + 50, bottomY = 1572, cw = (W - 2 * M) / 3, ch = (bottomY - top) / 4, rmax = Math.min(112, ch / 2 - 18), rmin = rmax * 0.66, mfs = Math.round(Math.max(24, rmax * 0.27) / 2) * 2;
     ms.forEach((n, i) => {
       const cx = M + cw * (i % 3 + 0.5), cy = top + ch * (Math.floor(i / 3) + 0.5), mon = K.MONTHS[i].toUpperCase();
@@ -602,7 +602,7 @@
     });
     // the biggest month wears the card's one small holo sticker
     if (b >= 0) { const cx = M + cw * (b % 3 + 0.5), cy = top + ch * (Math.floor(b / 3) + 0.5), r = rmax; star(ctx, cx + r * 0.8, cy - r * 0.74, 36, WHITE, { holo: true, rot: 0.25, lift: 4 }); }
-    note(ctx, String(st.year) === "2026" ? "AO3 was offline 29 Oct to 15 Nov 2026, so those days are blank for everyone. Rereads count in the month you last opened them." : "AO3 only remembers the last time you opened each fic, so rereads count in the month you last visited.", 1640);
+    note(ctx, String(st.year) === "2026" ? K.lx("AO3 was offline 29 Oct to 15 Nov 2026, so those days are blank for everyone. Rereads count in the month you last opened them.") : K.lx("AO3 only remembers the last time you opened each fic, so rereads count in the month you last visited."), 1640);
     return backCol(k);
   }
 
@@ -764,7 +764,7 @@
       c.font = fr(36, 500); c.fillText((writer ? "Writer type: " : "Reader type: ") + st.type.name.replace(/^The /, ""), L, y + h - 58, R - L);
     } });
     const stats = writer ? [["Works", K.fmt(st.works)], ["Words", K.fmt(st.words)], [st.year === "all" ? "Hits" : "Hits, all-time", K.fmt(st.hits)], [st.year === "all" ? "Kudos" : "Kudos, all-time", K.fmt(st.kudos)]]
-      : [["Works", K.fmt(st.works)], ["Words", K.fmt(st.words)], ["Visits", K.fmt(st.visits)], ["Fandoms", K.fmt(st.fandoms.length)]];
+      : [["Works", K.fmt(st.works)], ["Words", K.fmt(st.words)], [K.lx("Visits"), K.fmt(st.visits)], ["Fandoms", K.fmt(st.fandoms.length)]];
     const gw = w / 4, r = 98, cy = y + h + 60 + r, COLS = [V.cherry, V.cobalt, V.grape, V.tang];
     stats.forEach(([a, v], i) => { dot(ctx, x + gw * (i + 0.5), cy + (i % 2 ? 14 : -6), r, COLS[i], v, a, { vs: 50 }); });
     return backCol(k);

@@ -3,7 +3,7 @@
 // bound as DB (table hits, kept 180 days) and to the Analytics Engine dataset bound as HITS.
 const TYPES = new Set(["land", "ask", "askq", "made", "saved", "shared"]);   // made/saved/shared: FicWrapped only
 // Funnel steps from Found.step(): stored with t = "s:<step>" and the short detail word in q.
-const STEPS = new Set(["s:demo", "s:signin", "s:start", "s:scan", "s:result", "s:backup", "s:save", "s:move", "s:moved", "s:wall", "s:buy", "s:paid", "s:writer", "s:nudge", "s:sample", "s:setup", "s:dev", "s:theme", "s:more", "s:wallpaid"]);   // s:more: FicWrapped "and N more" in the card picker (wider screens); s:theme: FicWrapped Supporter Pack card colour previewed; s:writer: FicWrapped Writer's Edition opened; s:sample: FicWrapped example data (reader / writer)
+const STEPS = new Set(["s:demo", "s:signin", "s:start", "s:scan", "s:result", "s:backup", "s:save", "s:move", "s:moved", "s:wall", "s:buy", "s:paid", "s:writer", "s:nudge", "s:sample", "s:setup", "s:dev", "s:theme", "s:more", "s:wallpaid", "s:bookmarks"]);   // s:more: FicWrapped "and N more" in the card picker (wider screens); s:theme: FicWrapped Supporter Pack card colour previewed; s:writer: FicWrapped Writer's Edition opened; s:sample: FicWrapped example data (reader / writer)
 const ANSWERS = new Set(["ChatGPT", "Google", "Another AI", "Reddit", "Tumblr", "A friend", "Other", "dismissed", ""]);
 const KEEP_DAYS = 180;
 

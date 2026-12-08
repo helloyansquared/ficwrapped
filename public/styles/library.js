@@ -172,7 +172,7 @@
     inkStamp(ctx, cw / 2 + 4, 476, [[yr, 290]], { col: RED, rot: -0.07, border: 2, seed: "year" + yr, maxW: 780, blend: "multiply", alpha: 0.94, wear: 0.8 });
     ctx.fillStyle = C.ink; ctx.font = `600 60px ${MONO}`; typed(ctx, writer ? "on AO3, written." : "on AO3, wrapped.", 228, 768, r, { bold: 1.6 });
     ctx.font = `400 38px ${MONO}`;
-    const line = writer ? `${K.plural(st.works, "work")} ${st.year === "all" ? "posted" : "posted or updated"}, ${K.fmt(st.words)} words written.` : `${K.fmt(st.works)} fics, ${K.fmt(st.words)} words, and one very full History page.`;
+    const line = writer ? `${K.plural(st.works, "work")} ${st.year === "all" ? "posted" : "posted or updated"}, ${K.fmt(st.words)} words written.` : `${K.fmt(st.works)} fics, ${K.fmt(st.words)} words, and one very full ${K.lx("History")} page.`;
     const y = K.text(ctx, line, 228, 858, cw - 228 - 40, 56, 4);
     ctx.font = `400 28px ${MONO}`; ctx.globalAlpha = 0.86;
     K.text(ctx, writer ? "1. Fan fiction -- Authorship. 2. AO3." : "1. Fan fiction -- Reading. 2. AO3.", 228, y + 44, cw - 228 - 40, 38, 2); ctx.globalAlpha = 1;
@@ -189,7 +189,7 @@
     K.text(ctx, `${K.MONTHS_LONG[b]} was your biggest month, with ${K.fmt(st.months[b])} fic${st.months[b] === 1 ? "" : "s"}.`, M, 430, W - 2 * M, 56, 2);
     const max = Math.max(1, ...st.months), top = 540, rh = 80, colX = M + 300, barX = colX + 26, cellsMax = Math.floor((W - M - barX - 110) / 22);
     ctx.fillStyle = C.ink; ctx.font = `600 24px ${MONO}`;
-    typed(ctx, "DATE DUE", M + 140, top + 2, r, { gap: 5, align: "center", jy: 0 }); typed(ctx, "FICS OPENED", barX, top + 2, r, { gap: 5, jy: 0 });
+    typed(ctx, "DATE DUE", M + 140, top + 2, r, { gap: 5, align: "center", jy: 0 }); typed(ctx, K.lx("FICS OPENED"), barX, top + 2, r, { gap: 5, jy: 0 });
     hline(ctx, M - 24, W - M + 24, top + 20, BLUE_TABLE, 3); hline(ctx, M - 24, W - M + 24, top + 27, BLUE_TABLE, 1.5);
     const yr = String(st.year);
     st.months.forEach((n, i) => {
@@ -202,7 +202,7 @@
     });
     vline(ctx, colX, top - 30, top + 28 + 12 * rh, RULE_RED, 2.5);
     ctx.fillStyle = C.ink; ctx.globalAlpha = 0.7; K.font(ctx, 30, 400, K.D);
-    K.text(ctx, String(st.year) === "2026" ? "AO3 was offline 29 Oct to 15 Nov 2026, so those days are blank for everyone. Rereads count in the month you last opened them." : "AO3 only remembers the last time you opened each fic, so rereads count in the month you last visited.", M, 1640, W - 2 * M, 40, 3);
+    K.text(ctx, String(st.year) === "2026" ? K.lx("AO3 was offline 29 Oct to 15 Nov 2026, so those days are blank for everyone. Rereads count in the month you last opened them.") : K.lx("AO3 only remembers the last time you opened each fic, so rereads count in the month you last visited."), M, 1640, W - 2 * M, 40, 3);
     ctx.globalAlpha = 1;
     return C.paper;
   }
@@ -253,8 +253,8 @@
     return C.ink;
   }
   function numbers(ctx, st, o, k) {
-    const rows = [[K.fmt(st.words), "words, give or take"], [st.novels >= 1 ? `≈ ${st.novels}` : "< 1", st.novels === 1 ? "novel's worth" : "novels' worth"], [K.fmt(st.hours), st.hours === 1 ? "hour of reading" : "hours of reading"], [K.fmt(st.visits), "visits in total"]];
-    return pocketCard(ctx, st, k, "You opened", K.fmt(st.works), st.works === 1 ? "fic" : "different fics", rows, "Words count every fic you opened, finished or not. Reading time assumes 250 words a minute.");
+    const rows = [[K.fmt(st.words), "words, give or take"], [st.novels >= 1 ? `≈ ${st.novels}` : "< 1", st.novels === 1 ? "novel's worth" : "novels' worth"], [K.fmt(st.hours), st.hours === 1 ? "hour of reading" : "hours of reading"], [K.fmt(st.visits), K.lx("visits in total")]];
+    return pocketCard(ctx, st, k, K.lx("You opened"), K.fmt(st.works), st.works === 1 ? "fic" : "different fics", rows, K.lx("Words count every fic you opened, finished or not. Reading time assumes 250 words a minute."));
   }
   function wwords(ctx, st, o, k) {
     const rows = [[K.fmt(st.works), st.year === "all" ? (st.works === 1 ? "work" : "works") : (st.works === 1 ? "work posted or updated" : "works posted or updated")],

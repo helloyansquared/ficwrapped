@@ -277,7 +277,7 @@
     ctx.save(); ctx.strokeStyle = "rgba(22,34,74,0.35)"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(M, 1404); ctx.lineTo(W - M, 1404); ctx.moveTo(M, 1524); ctx.lineTo(W - M, 1524); ctx.stroke(); ctx.restore();
     ctx.font = disp(88); ctx.fillText(writer ? "on AO3, written." : "on AO3, wrapped.", M, 1502, W - 2 * M);
     ctx.font = `italic 400 40px ${BODY}`;
-    const line = writer ? `${K.plural(st.works, "work")} ${st.year === "all" ? "posted" : "posted or updated"}, ${K.fmt(st.words)} words written.` : `${K.fmt(st.works)} fics, ${K.fmt(st.words)} words, and one very full History page.`;
+    const line = writer ? `${K.plural(st.works, "work")} ${st.year === "all" ? "posted" : "posted or updated"}, ${K.fmt(st.words)} words written.` : `${K.fmt(st.works)} fics, ${K.fmt(st.words)} words, and one very full ${K.lx("History")} page.`;
     K.text(ctx, line, M, 1590, W - 2 * M, 52, 3);
     return C.paper;
   }
@@ -323,8 +323,8 @@
     return C.ink;
   }
   function numbers(ctx, st, o) {
-    const rows = [[K.fmt(st.words), "words, give or take"], [st.novels >= 1 ? `≈ ${st.novels}` : "< 1", st.novels === 1 ? "novel's worth" : "novels' worth"], [K.fmt(st.hours), st.hours === 1 ? "hour of reading" : "hours of reading"], [K.fmt(st.visits), "visits in total"]];
-    return customs(ctx, st, "You opened", K.fmt(st.works), st.works === 1 ? "fic" : "different fics", rows, "Words count every fic you opened, finished or not. Reading time assumes 250 words a minute.", "FicWrapped");
+    const rows = [[K.fmt(st.words), "words, give or take"], [st.novels >= 1 ? `≈ ${st.novels}` : "< 1", st.novels === 1 ? "novel's worth" : "novels' worth"], [K.fmt(st.hours), st.hours === 1 ? "hour of reading" : "hours of reading"], [K.fmt(st.visits), K.lx("visits in total")]];
+    return customs(ctx, st, K.lx("You opened"), K.fmt(st.works), st.works === 1 ? "fic" : "different fics", rows, K.lx("Words count every fic you opened, finished or not. Reading time assumes 250 words a minute."), "FicWrapped");
   }
   function wwords(ctx, st, o) {
     const rows = [[K.fmt(st.works), st.year === "all" ? (st.works === 1 ? "work" : "works") : (st.works === 1 ? "work posted or updated" : "works posted or updated")],
@@ -396,7 +396,7 @@
     if (ms[b]) { const x = gx + (b % 3) * cw, y = gy + Math.floor(b / 3) * ch; postmark(ctx, x + cw - 34, y + ch / 2 + 6, 62, { fs: 14, col: POST, alpha: 0.9, top: "BIGGEST", bottom: "MONTH", mid: [K.MONTHS[b].toUpperCase()], rot: 0.25, seed: "mb", blend: "multiply" }); }
     ctx.restore();
     ctx.fillStyle = C.ink; ctx.globalAlpha = 0.75; ctx.font = `400 28px ${BODY}`;
-    K.text(ctx, String(st.year) === "2026" ? "AO3 was offline 29 Oct to 15 Nov 2026, so those days are blank for everyone. Rereads count in the month you last opened them." : "AO3 only remembers the last time you opened each fic, so rereads count in the month you last visited.", M, 1660, W - 2 * M, 38, 3);
+    K.text(ctx, String(st.year) === "2026" ? K.lx("AO3 was offline 29 Oct to 15 Nov 2026, so those days are blank for everyone. Rereads count in the month you last opened them.") : K.lx("AO3 only remembers the last time you opened each fic, so rereads count in the month you last visited."), M, 1660, W - 2 * M, 38, 3);
     ctx.globalAlpha = 1;
     return C.paper;
   }
@@ -485,7 +485,7 @@
     // the stamp, then a postmark for every visit (up to five; the stamp says how many)
     stamp(ctx, ex + ew - 120, ey + 136, 128, 154, 0.05, INKS[1], (sx, sy, sw2, sh2) => {
       ctx.fillStyle = WHITE; bigNum(ctx, K.fmt(v), sx + sw2 / 2, sy + sh2 / 2 + 18, 62, sw2 - 18, "center");
-      ctx.font = `800 15px ${SANS}`; spaced(ctx, v === 1 ? "VISIT" : "VISITS", sx + sw2 / 2, sy + sh2 - 14, 2, "center");
+      ctx.font = `800 15px ${SANS}`; spaced(ctx, v === 1 ? K.lx("VISIT") : K.lx("VISITS"), sx + sw2 / 2, sy + sh2 - 14, 2, "center");
     }, { perf: 5.5, margin: 10, blur: 10 });
     const marks = Math.min(5, v);
     for (let i = 0; i < marks; i++) postmark(ctx, ex + ew - 250 - i * 82, ey + 118 + (i % 2 ? 44 : 0), 56, { col: POST, alpha: 0.7, top: "DELIVERED", bottom: i ? "AGAIN" : "AIR MAIL", mid: [yearWord(st)], rot: -0.3 + i * 0.17, seed: "rr" + i, blend: "multiply", waves: i === 0 ? 3 : 0, wlen: 90 });
@@ -564,7 +564,7 @@
     ctx.font = `italic 400 36px ${BODY}`; ctx.fillText((writer ? "Writer type: " : "Reader type: ") + st.type.name.replace(/^The /, ""), L + 60, y, R - L - 60); y += 40;
     ctx.strokeStyle = "rgba(22,34,74,0.3)"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(L + 60, y); ctx.lineTo(R, y); ctx.stroke(); y += 70;
     const stats = writer ? [["Works", K.fmt(st.works)], ["Words", K.fmt(st.words)], [st.year === "all" ? "Hits" : "Hits, all-time", K.fmt(st.hits)], [st.year === "all" ? "Kudos" : "Kudos, all-time", K.fmt(st.kudos)]]
-      : [["Works", K.fmt(st.works)], ["Words", K.fmt(st.words)], ["Visits", K.fmt(st.visits)], ["Fandoms", K.fmt(st.fandoms.length)]];
+      : [["Works", K.fmt(st.works)], ["Words", K.fmt(st.words)], [K.lx("Visits"), K.fmt(st.visits)], ["Fandoms", K.fmt(st.fandoms.length)]];
     stats.forEach(([kk, v], i) => { const x = L + (i % 2) * ((R - L) / 2), yy = y + Math.floor(i / 2) * 112; ctx.fillStyle = RED; ctx.font = `800 20px ${SANS}`; spaced(ctx, kk.toUpperCase(), x, yy - 22, 2.5); ctx.fillStyle = NAVY; bigNum(ctx, v, x, yy + 42, 58, (R - L) / 2 - 24, "left"); });
     ctx.restore();
     return C.lilac;

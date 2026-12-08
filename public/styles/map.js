@@ -519,7 +519,7 @@
     const yb = top + 50 + nameH + yz * 0.7;
     fell(ctx, yz); say(ctx, yr, W / 2, yb, INK, "center");
     mixDraw(ctx, writer ? "on AO3, written." : "on AO3, wrapped.", W / 2, yb + 92, 58, true, INK, "center");
-    const line = writer ? `${K.plural(st.works, "work")} ${st.year === "all" ? "posted" : "posted or updated"}, ${K.fmt(st.words)} words written.` : `${K.plural(st.works, "fic")}, ${K.fmt(st.words)} words, and one very full History page.`;
+    const line = writer ? `${K.plural(st.works, "work")} ${st.year === "all" ? "posted" : "posted or updated"}, ${K.fmt(st.words)} words written.` : `${K.plural(st.works, "fic")}, ${K.fmt(st.words)} words, and one very full ${K.lx("History")} page.`;
     notePlate(ctx, line, 1656, { z: 38, max: 2 });
     return C.violet;
   }
@@ -557,8 +557,8 @@
   }
   function numbers(ctx, st, o, k) {
     const rows = [[K.fmt(st.words), "words, give or take", "peaks"], [st.novels >= 1 ? `≈ ${st.novels}` : "< 1", st.novels === 1 ? "novel's worth" : "novels' worth", "keep"],
-      [K.fmt(st.hours), st.hours === 1 ? "hour of reading" : "hours of reading", "glass"], [K.fmt(st.visits), "visits in total", "anchor"]];
-    bigNumbers(ctx, st, k, "You opened", K.fmt(st.works), st.works === 1 ? "fic" : "different fics", rows, "Words count every fic you opened, finished or not. Reading time assumes 250 words a minute.");
+      [K.fmt(st.hours), st.hours === 1 ? "hour of reading" : "hours of reading", "glass"], [K.fmt(st.visits), K.lx("visits in total"), "anchor"]];
+    bigNumbers(ctx, st, k, K.lx("You opened"), K.fmt(st.works), st.works === 1 ? "fic" : "different fics", rows, K.lx("Words count every fic you opened, finished or not. Reading time assumes 250 words a minute."));
     return C.ink;
   }
   function wwords(ctx, st, o, k) {
@@ -891,7 +891,7 @@
     title(ctx, st.year === "all" ? "Your reading months" : "Your reading year", 318, true);
     const sub = `${K.MONTHS_LONG[b]} was your biggest month, with ${K.fmt(ms[b])} fic${ms[b] === 1 ? "" : "s"}.`;
     notePlate(ctx, sub, 418, { z: 36, max: 2 });
-    foot(ctx, String(st.year) === "2026" ? "AO3 was offline 29 Oct to 15 Nov 2026, so those days are blank for everyone. Rereads count in the month you last opened them." : "AO3 only remembers the last time you opened each fic, so rereads count in the month you last visited.");
+    foot(ctx, String(st.year) === "2026" ? K.lx("AO3 was offline 29 Oct to 15 Nov 2026, so those days are blank for everyone. Rereads count in the month you last opened them.") : K.lx("AO3 only remembers the last time you opened each fic, so rereads count in the month you last visited."));
     return C.paper;
   }
 
@@ -929,7 +929,7 @@
     const nameS = `${o.user ? o.user + "'s" : "My"} ${yr === "all" ? "AO3" : yr}`, nf = mixFit(ctx, nameS, vw, 2, 60, 34, false);
     const typeS = (writer ? "Writer type: " : "Reader type: ") + st.type.name.replace(/^The /, "");
     const stats = writer ? [["WORKS", K.fmt(st.works)], ["WORDS", K.fmt(st.words)], [yr === "all" ? "HITS" : "HITS, ALL-TIME", K.fmt(st.hits)], [yr === "all" ? "KUDOS" : "KUDOS, ALL-TIME", K.fmt(st.kudos)]]
-      : [["WORKS", K.fmt(st.works)], ["WORDS", K.fmt(st.words)], ["VISITS", K.fmt(st.visits)], ["FANDOMS", K.fmt(st.fandoms.length)]];
+      : [["WORKS", K.fmt(st.works)], ["WORDS", K.fmt(st.words)], [K.lx("VISITS"), K.fmt(st.visits)], ["FANDOMS", K.fmt(st.fandoms.length)]];
     const rowsH = vals.reduce((a, [, ls]) => a + 34 + ls.length * lh + 18, 0), hTot = rowsH + 70 + nf.ls.length * nf.z * 1.05 + 56 + 50 + 230;
     const top = Math.max(452, 1100 - hTot / 2 - 20), rect = [L, top, R, top + hTot];
     const isl = coast(rect[0], rect[1], rect[2], rect[3], 76, "summary:" + st.kind + rows.length, { capes: 4, rr: 110, amp: 22, cape: 0.5 });

@@ -285,7 +285,7 @@
   }
   function para(ctx, str, x, y, maxW, lh, maxLines) { const ls = wrapText(ctx, str, maxW, maxLines || 99); ls.forEach((l, i) => ctx.fillText(l, x, y + i * lh)); return y + ls.length * lh; }
   function footnote(ctx, str, y, w) { ctx.save(); ctx.fillStyle = WHITE; ctx.globalAlpha = 0.8; ctx.font = hf(40, 600); para(ctx, str, M, y || 1652, w || W - 2 * M, 43, 3); ctx.restore(); }
-  const outage = st => String(st.year) === "2026" ? "AO3 was offline 29 Oct to 15 Nov 2026, so those days are blank for everyone. Rereads count in the month I last opened them." : "AO3 only remembers the last time I opened each fic, so rereads count in the month I last visited.";
+  const outage = st => String(st.year) === "2026" ? K.lx("AO3 was offline 29 Oct to 15 Nov 2026, so those days are blank for everyone. Rereads count in the month I last opened them.") : K.lx("AO3 only remembers the last time I opened each fic, so rereads count in the month I last visited.");
 
   // ── the page: dot grid, progress, headline, margins, address ──
   function dotGrid(ctx, col) {
@@ -410,7 +410,7 @@
     const sub = writer ? "on AO3, written." : "on AO3, wrapped.";
     ctx.save(); ctx.translate(cx + 16, 955); ctx.rotate(-0.035); ctx.textAlign = "center"; ctx.fillStyle = MINT; ctx.font = hf(108, 700); const sw = ctx.measureText(sub).width; ctx.fillText(sub, 0, 0);
     ctx.beginPath(); ctx.moveTo(-sw / 2 + 14, 36); ctx.bezierCurveTo(-sw / 6, 54, sw / 6, 18, sw / 2 + 10, 30); inkStroke(ctx, GOLD, 12); ctx.restore();
-    const line = writer ? `${plural(st.works, "work")} ${st.year === "all" ? "posted" : "posted or updated"}, ${K.fmt(st.words)} words written.` : `${plural(st.works, "fic")}, ${K.fmt(st.words)} words, and one very full History page.`;
+    const line = writer ? `${plural(st.works, "work")} ${st.year === "all" ? "posted" : "posted or updated"}, ${K.fmt(st.words)} words written.` : `${plural(st.works, "fic")}, ${K.fmt(st.words)} words, and one very full ${K.lx("History")} page.`;
     ctx.font = hf(62, 600); const ls = wrapText(ctx, line, W - 2 * M - 130, 3), bx = M + 6, bw = W - 2 * M - 12, by = 1090, bh = 88 + ls.length * 70;
     pen(ctx, LILAC, 5); boxPath(ctx, bx, by, bw, bh, 30, r, 3); ctx.stroke(); ctx.lineWidth = 2.5; boxPath(ctx, bx + 13, by + 13, bw - 26, bh - 26, 22, r, 3); ctx.stroke();
     ctx.fillStyle = WHITE; ctx.textAlign = "center"; ls.forEach((l, i) => ctx.fillText(l, cx, by + 90 + i * 70, bw - 90)); ctx.textAlign = "left";
@@ -468,9 +468,9 @@
     return C.ink;
   }
   function numbers(ctx, st, o, k) {
-    return bigStat(ctx, st, k, "I opened", K.fmt(st.works), st.works === 1 ? "fic" : "different fics",
-      [[K.fmt(st.words), "words, give or take", "pencil"], [st.novels >= 1 ? `≈ ${st.novels}` : "< 1", st.novels === 1 ? "novel's worth" : "novels' worth", "book"], [K.fmt(st.hours), st.hours === 1 ? "hour of reading" : "hours of reading", "clock"], [K.fmt(st.visits), "visits in total", "loop"]],
-      "Words count every fic I opened, finished or not. Reading time assumes 250 words a minute.");
+    return bigStat(ctx, st, k, K.lx("I opened"), K.fmt(st.works), st.works === 1 ? "fic" : "different fics",
+      [[K.fmt(st.words), "words, give or take", "pencil"], [st.novels >= 1 ? `≈ ${st.novels}` : "< 1", st.novels === 1 ? "novel's worth" : "novels' worth", "book"], [K.fmt(st.hours), st.hours === 1 ? "hour of reading" : "hours of reading", "clock"], [K.fmt(st.visits), K.lx("visits in total"), "loop"]],
+      K.lx("Words count every fic I opened, finished or not. Reading time assumes 250 words a minute."));
   }
   function wwords(ctx, st, o, k) {
     const all = st.year === "all";
@@ -638,7 +638,7 @@
   function months(ctx, st, o, k) {
     const ms = st.months && st.months.length === 12 ? st.months : Array(12).fill(0), max = Math.max(0, ...ms), b = max > 0 ? ms.indexOf(max) : -1, r = K.rng("gp-mo");
     const hy = heading(ctx, "My reading year", 330, k, true);
-    const sub = b < 0 ? "No visit dates to sort by month." : `${K.MONTHS_LONG[b]} was my biggest month, with ${plural(ms[b], "fic")}.`;
+    const sub = b < 0 ? K.lx("No visit dates to sort by month.") : `${K.MONTHS_LONG[b]} was my biggest month, with ${plural(ms[b], "fic")}.`;
     ctx.fillStyle = WHITE; fitFont(ctx, sub, W - 2 * M, 56, 46, hf, 600); const sy = para(ctx, sub, M, hy + 6, W - 2 * M, 60, 2);
     const top = sy + 24, bottom = 1580, rh = (bottom - top) / 12, x0 = M + 122, span = W - M - 176 - x0, bh = Math.min(50, rh * 0.58);
     ms.forEach((n, i) => {
@@ -718,7 +718,7 @@
     ctx.fillStyle = PINK; fitFont(ctx, nm, W - 2 * M, 86, 40, (s, w) => uf(nm, s, w), 700); ctx.fillText(nm, M, y + 100, W - 2 * M);
     ctx.fillStyle = LILAC; ctx.font = hf(56, 600); ctx.fillText((writer ? "Writer type: " : "Reader type: ") + st.type.name.replace(/^The /, ""), M, y + 166, W - 2 * M);
     const stats = writer ? [["Works", K.fmt(st.works)], ["Words", K.fmt(st.words)], [all ? "Hits" : "Hits, all-time", K.fmt(st.hits)], [all ? "Kudos" : "Kudos, all-time", K.fmt(st.kudos)]]
-      : [["Works", K.fmt(st.works)], ["Words", K.fmt(st.words)], ["Visits", K.fmt(st.visits)], ["Fandoms", K.fmt(st.fandoms.length)]];
+      : [["Works", K.fmt(st.works)], ["Words", K.fmt(st.words)], [K.lx("Visits"), K.fmt(st.visits)], ["Fandoms", K.fmt(st.fandoms.length)]];
     const cw = (W - 2 * M) / 4, cyy = y + 166 + 58 + cw * 0.42 + g2;
     stats.forEach(([a, v], i) => {
       const cx = M + cw * i + cw / 2, col = [MINT, PINK, SKY, GOLD][i];

@@ -1,7 +1,7 @@
 const assert = require("assert");
 const { parseHTML } = require("linkedom");
 const FW = require("../public/core.js");
-const { page, SAMPLE } = require("./fixture.js");
+const { page, SAMPLE, bookmarksPage } = require("./fixture.js");
 
 const doc = parseHTML(page(SAMPLE, { pageNo: 1, last: 3 })).document;
 const r = FW.parseReadingsDoc(doc);
@@ -303,5 +303,25 @@ assert.strictEqual(FW.caption("all", true), "my all-time ao3 wrapped: writer's e
   const bm = html.match(/const BOOKMARKLET = `([^`]+)`;/)[1], site = html.match(/const SITE = "([^"]+)";/)[1];
   assert.ok(bm.startsWith("javascript:(function(s){s=document.createElement('script');"), bm);
   assert.ok(!/[\s%]/.test(bm + site), "bookmark code has whitespace or %: " + bm);
+}
+// Bookmarks: bookmark date (not the work's update date), works only, deleted kept as deleted, no most-visited card
+{
+  const bd = parseHTML(bookmarksPage([{ ...SAMPLE[0], bd: "05 Dec 2026" }, { series: 1, bd: "01 Dec 2026" }, { deleted: 1, bd: "03 Feb 2026" }, { ...SAMPLE[1], bd: "12 Oct 2026" }], { pageNo: 1, last: 2 })).document;
+  assert.strictEqual(FW.pageKind(bd), "bookmarks");
+  const p = FW.parseBookmarksDoc(bd);
+  assert.strictEqual(p.all, 4); assert.strictEqual(p.items.length, 3); assert.strictEqual(p.next, true); assert.strictEqual(p.last, 2);
+  assert.deepStrictEqual(p.dates, ["2026-12-05", "2026-12-01", "2026-02-03", "2026-10-12"]);
+  const [x, del, y] = p.items;
+  assert.deepStrictEqual([x.id, x.t, x.lv, x.v, x.bm, x.r[0]], [101, "The Long Way Home", "2026-12-05", 1, 1, "Draco Malfoy/Harry Potter"]);
+  assert.deepStrictEqual([del.del, del.lv], [1, "2026-02-03"]);
+  assert.strictEqual(y.lv, "2026-10-12");
+  const st = FW.computeStats(p.items, 2026, { src: "bookmarks" });
+  assert.strictEqual(st.works, 2); assert.strictEqual(st.reread, null); assert.strictEqual(st.src, "bookmarks");
+  assert.strictEqual(st.visits, 3); // different authors: inkwell, kestrel, moth
+  assert.strictEqual(st.months[11], 1); assert.strictEqual(st.months[9], 1);
+  assert.ok(FW.toCSV(p.items, "bookmarks").startsWith("﻿Bookmarked,Title,"));
+  assert.ok(/bookmarks edition/.test(FW.caption(2026, false, "https://x.test/", "bookmarks")));
+  const empty = parseHTML('<html><body><div id="header"><li id="greeting"><a href="/users/me">me</a></li></div><div id="main" class="bookmarks-index dashboard region"><h2>Bookmarks</h2></div></body></html>').document;
+  assert.strictEqual(FW.pageKind(empty), "bookmarks");
 }
 console.log("core tests passed");

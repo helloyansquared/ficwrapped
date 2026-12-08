@@ -3,6 +3,7 @@
    would by clicking "Next".
    Writer's Edition (only if you click it): it reads YOUR Statistics page (/users/you/stats) and your own
    works list (/users/you/works), pages AO3 already shows you as their author.
+   Bookmarks Wrapped (only if you click it): it reads YOUR Bookmarks pages (/users/you/bookmarks) instead of History.
    It hands the result to ficwrapped.yansquared.com in a new tab. It never reads or sends your password or
    cookies, reads nothing beyond those pages of your own account, and sends nothing to any server: the data
    goes straight from this tab to the FicWrapped tab you open. */
@@ -38,10 +39,10 @@
   function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
 
   function loadCore() {
-    if (window.FW && window.FW.parseReadingsDoc && window.FW.parseStatsDoc && window.FW.pageKind) return Promise.resolve();
+    if (window.FW && window.FW.parseReadingsDoc && window.FW.parseStatsDoc && window.FW.parseBookmarksDoc && window.FW.pageKind) return Promise.resolve();
     return new Promise(function (res, rej) {
       var s = document.createElement("script");
-      s.src = SITE + "core.js?v=8a5f0c26";
+      s.src = SITE + "core.js?v=8494b31b";
       s.onload = res; s.onerror = function () { rej(new Error("core")); };
       document.head.appendChild(s);
     });
@@ -63,8 +64,13 @@
   view('<h2>Your AO3 Wrapped</h2><p>Hi, ' + esc(user) + '. FicWrapped will read your History pages here, one every second or so, then open your Wrapped in a new tab.</p>' +
     '<label>Year <select id="yr"><option value="' + thisYear + '">' + thisYear + '</option><option value="' + (thisYear - 1) + '">' + (thisYear - 1) + '</option><option value="all">All time (slower)</option></select></label>' +
     '<label><input type="checkbox" id="mfl"> Also save my Marked for Later list</label>' +
-    '<button class="go" id="start">Read my History</button><button class="go alt" id="writer">Writer\'s Edition</button>' +
-    '<p><small>Writer\'s Edition reads your own Statistics page and works list instead, for a Wrapped of what you wrote. Nothing is sent to FicWrapped\'s server. Your password and cookies are never touched.</small></p>');
+    '<button class="go" id="start">Read my History</button><button class="go alt" id="bmk">Use my Bookmarks</button><button class="go alt" id="writer">Writer\'s Edition</button>' +
+    '<p><small>Use my Bookmarks counts the fics you bookmarked that year instead of everything you opened. Writer\'s Edition reads your own Statistics page and works list, for a Wrapped of what you wrote. Nothing is sent to FicWrapped\'s server. Your password and cookies are never touched.</small></p>');
+  root.getElementById("bmk").onclick = function () {
+    var v = root.getElementById("yr").value;
+    mode = v === "all" ? "all" : "year"; year = v === "all" ? "all" : Number(v);
+    runBookmarks().catch(oops);
+  };
   root.getElementById("writer").onclick = function () {
     var v = root.getElementById("yr").value;
     year = v === "all" ? "all" : Number(v);
@@ -176,7 +182,7 @@
 
   var read = 0; // History pages read so far
   function run() {
-    items = []; read = 0; partial = "";
+    src = "history"; items = []; read = 0; partial = "";
     return loadCore().then(function () {
       var cutoff = mode === "year" ? year + "-01-01" : null;
       return collect("", cutoff, "History", 0);
@@ -189,6 +195,45 @@
         items = window.FW.merge([items, m]);
       });
     }).then(finish);
+  }
+
+  // ── Bookmarks Wrapped: your Bookmarks pages, newest bookmark first, until the start of the year ──
+  var src = "history";
+  function runBookmarks() {
+    src = "bookmarks"; items = []; read = 0; partial = ""; progTitle = "Reading your Bookmarks…";
+    var base = "/users/" + encodeURIComponent(user) + "/bookmarks?page=", cutoff = mode === "year" ? year + "-01-01" : null;
+    var page = 1, last = 1, out = [];
+    function next() {
+      if (stop) return Promise.resolve(out);
+      var frac = last > 1 ? (page - 1) / last : 0;
+      progress("Bookmarks page " + page + (last > 1 ? " of " + last : "") + " · " + out.length + " fics so far", frac);
+      return fetchPage(base + page, "Bookmarks page " + page, frac).then(function (doc) {
+        if (!doc) return out;
+        var kind = window.FW.pageKind(doc);
+        if (kind !== "bookmarks") throw new Error(kind === "login" ? LOGGED_OUT : "AO3 showed a different page instead of your Bookmarks. It may be busy.");
+        // logged out, AO3 still shows your public bookmarks: stop rather than quietly leave out the private ones
+        if (!doc.querySelector('#greeting a[href^="/users/"]')) throw new Error(LOGGED_OUT);
+        var p = window.FW.parseBookmarksDoc(doc);
+        read++;
+        if (page === 1 && !p.all) return out;
+        last = Math.max(last, p.last);
+        out = out.concat(p.items);
+        var older = cutoff && p.dates.length && p.dates.every(function (d) { return d && d < cutoff; });
+        if (!p.next || older || stop) return out;
+        page++;
+        return sleep(1100).then(next);
+      }).catch(function (e) {
+        return ask("Bookmarks page " + page + (last > 1 ? " of " + last : ""), e, out.length ? out.length + " fic" + (out.length === 1 ? " is" : "s are") + " loaded." : "").then(function (again) {
+          if (again) return next();
+          stop = true;
+          return out;
+        });
+      });
+    }
+    return loadCore().then(function () {
+      if (!window.FW.parseBookmarksDoc) throw new Error("FicWrapped is updating. Reload AO3 and try again in a minute.");
+      return next();
+    }).then(function (list) { items = window.FW.merge([list]); stop = false; finish(); });
   }
 
   // ── Writer's Edition: your Statistics page, then your works list for tags (optional, capped) ──
@@ -275,19 +320,23 @@
   function finish() {
     done = true;
     var n = items.filter(function (it) { return !it.del && (year === "all" || (it.lv || "").slice(0, 4) === String(year)); }).length;
+    var bm = src === "bookmarks";
     payload = { v: 1, user: user, year: year, at: new Date().toISOString(), items: items };
+    if (bm) payload.src = "bookmarks";
     if (!items.length) {
-      if (!read) { nothing(run); return; }
+      if (!read) { nothing(bm ? runBookmarks : run); return; }
+      if (bm) { view('<h2>No bookmarked fics found</h2><p>Your Bookmarks pages have no works on them' + (year === "all" ? "" : " bookmarked in " + year) + '. Bookmarked series and external works aren\'t counted. Close this box and use Read my History instead.</p>'); return; }
       view('<h2>Your History looks empty</h2><p>AO3 only keeps History if it\'s switched on. Check <a href="/users/' + encodeURIComponent(user) + '/preferences" style="color:#5b3cff">Preferences</a> → "Turn on History", read a few fics, then try again.</p>');
       return;
     }
-    view('<h2>Done: ' + n + ' fic' + (n === 1 ? "" : "s") + (year === "all" ? "" : " in " + year) + '</h2><p>Open your Wrapped in a new tab. Keep this tab open until it loads.</p>' +
+    if (bm && !n) { view('<h2>No fics bookmarked in ' + esc(year) + '</h2><p>Your Bookmarks pages have no works bookmarked in ' + esc(year) + '. Close this box and pick another year, or use Read my History instead.</p>'); return; }
+    view('<h2>Done: ' + n + ' ' + (bm ? "bookmarked " : "") + 'fic' + (n === 1 ? "" : "s") + (year === "all" ? "" : " in " + year) + '</h2><p>Open your Wrapped in a new tab. Keep this tab open until it loads.</p>' +
       (partial ? '<p class="err">' + esc(partial) + ' Your Wrapped only covers what loaded before that.</p>' : '') +
       '<button class="go" id="open">Open my Wrapped</button><button class="go alt" id="dl">Save data file</button><p><small>If the new tab can\'t get your data, use "Save data file" and drop the file onto FicWrapped.</small></p>');
     root.getElementById("open").onclick = function () { window.open(SITE + "#from-ao3", "_blank"); };
     root.getElementById("dl").onclick = function () {
       var blob = new Blob([JSON.stringify(payload)], { type: "application/json" });
-      var a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "ficwrapped-" + user + "-" + year + ".json";
+      var a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "ficwrapped-" + (bm ? "bookmarks-" : "") + user + "-" + year + ".json";
       document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
     };
   }

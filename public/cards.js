@@ -206,17 +206,17 @@
       font(ctx, 72, 600, D); ctx.fillText("on AO3,", M, 960); ctx.fillText("wrapped.", M, 1045);
       sticker(ctx, M, 1220, W - 2 * M, 300, C.sun);
       ctx.fillStyle = C.ink; font(ctx, 46, 400, S, true);
-      text(ctx, `${fmt(st.works)} fics, ${fmt(st.words)} words, and one very full History page.`, M + 44, 1310, W - 2 * M - 88, 62, 3);
+      text(ctx, `${fmt(st.works)} fics, ${fmt(st.words)} words, and one very full ${lx("History")} page.`, M + 44, 1310, W - 2 * M - 88, 62, 3);
       return C.violet;
     },
     numbers(ctx, st) {
-      ctx.fillStyle = C.paper; font(ctx, 60, 600, D); ctx.fillText("You opened", M, 400);
+      ctx.fillStyle = C.paper; font(ctx, 60, 600, D); ctx.fillText(lx("You opened"), M, 400);
       fit(ctx, fmt(st.works), W - 2 * M, 360, 800, D, 120); ctx.fillStyle = C.sun; ctx.fillText(fmt(st.works), M - 8, 720);
       ctx.fillStyle = C.paper; font(ctx, 60, 600, D); ctx.fillText(st.works === 1 ? "fic" : "different fics", M, 810);
-      const rows = [[fmt(st.words), "words, give or take"], [st.novels >= 1 ? `≈ ${st.novels}` : "< 1", st.novels === 1 ? "novel's worth" : "novels' worth"], [fmt(st.hours), st.hours === 1 ? "hour of reading" : "hours of reading"], [fmt(st.visits), "visits in total"]];
+      const rows = [[fmt(st.words), "words, give or take"], [st.novels >= 1 ? `≈ ${st.novels}` : "< 1", st.novels === 1 ? "novel's worth" : "novels' worth"], [fmt(st.hours), st.hours === 1 ? "hour of reading" : "hours of reading"], [fmt(st.visits), lx("visits in total")]];
       let y = 980;
       rows.forEach(([a, b], i) => { ctx.fillStyle = [C.mint, C.coral, C.violet, C.sun][i]; ctx.fillRect(M, y - 52, 18, 64); ctx.fillStyle = C.paper; font(ctx, 70, 800, D); ctx.fillText(a, M + 44, y); const aw = ctx.measureText(a).width; font(ctx, 40, 400, D); ctx.fillText(b, M + 64 + aw, y); y += 150; });
-      ctx.globalAlpha = 0.7; font(ctx, 30, 400, D); text(ctx, "Words count every fic you opened, finished or not. Reading time assumes 250 words a minute.", M, 1640, W - 2 * M, 40, 2); ctx.globalAlpha = 1;
+      ctx.globalAlpha = 0.7; font(ctx, 30, 400, D); text(ctx, lx("Words count every fic you opened, finished or not. Reading time assumes 250 words a minute."), M, 1640, W - 2 * M, 40, 2); ctx.globalAlpha = 1;
       return C.ink;
     },
     fandoms(ctx, st) {
@@ -307,7 +307,7 @@
         ctx.fillRect(M + i * bw + 6, base - h, bw - 12, h); ctx.lineWidth = 4; ctx.strokeStyle = C.ink; ctx.strokeRect(M + i * bw + 6, base - h, bw - 12, h);
         ctx.fillStyle = C.ink; font(ctx, 28, 600, D); ctx.textAlign = "center"; ctx.fillText(MONTHS[i][0], M + i * bw + bw / 2, base + 44); ctx.textAlign = "left";
       });
-      ctx.globalAlpha = 0.7; font(ctx, 30, 400, D); text(ctx, String(st.year) === "2026" ? "AO3 was offline 29 Oct to 15 Nov 2026, so those days are blank for everyone. Rereads count in the month you last opened them." : "AO3 only remembers the last time you opened each fic, so rereads count in the month you last visited.", M, 1640, W - 2 * M, 40, 3); ctx.globalAlpha = 1;
+      ctx.globalAlpha = 0.7; font(ctx, 30, 400, D); text(ctx, String(st.year) === "2026" ? lx("AO3 was offline 29 Oct to 15 Nov 2026, so those days are blank for everyone. Rereads count in the month you last opened them.") : lx("AO3 only remembers the last time you opened each fic, so rereads count in the month you last visited."), M, 1640, W - 2 * M, 40, 3); ctx.globalAlpha = 1;
       return C.paper;
     },
     type(ctx, st) {
@@ -339,7 +339,7 @@
       font(ctx, 64, 800, D); y = text(ctx, `${o.user ? o.user + "'s" : "My"} ${st.year === "all" ? "AO3" : st.year}`, L, y, R - L, 70, 2);
       font(ctx, 36, 400, S, true); ctx.fillText("Reader type: " + st.type.name.replace(/^The /, ""), L, y + 10); y += 90;
       ctx.fillStyle = C.ink; font(ctx, 32, 700, D);
-      const stats = [["Works", fmt(st.works)], ["Words", fmt(st.words)], ["Visits", fmt(st.visits)], ["Fandoms", fmt(st.fandoms.length)]];
+      const stats = [["Works", fmt(st.works)], ["Words", fmt(st.words)], [lx("Visits"), fmt(st.visits)], ["Fandoms", fmt(st.fandoms.length)]];
       stats.forEach(([k, v], i) => { const x = L + (i % 2) * ((R - L) / 2), yy = y + Math.floor(i / 2) * 110; font(ctx, 30, 600, D); ctx.fillText(k + ":", x, yy); font(ctx, 54, 800, D); ctx.fillText(v, x, yy + 58); });
       return C.lilac;
     }
@@ -556,7 +556,7 @@
     ctx.fillStyle = fg; font(ctx, 64, 400, S, true); ctx.fillText(writer ? "Writer type" : "Reader type", pm, 3130);
     font(ctx, 110, 800, D); text(ctx, st.type.name.replace(/^The /, ""), pm, 3260, PW - 2 * pm - 300, 120, 1);
     squares(ctx, PW - pm - 150, 3120, 64);
-    ctx.globalAlpha = 0.7; font(ctx, 40, 400, D); ctx.fillText(writer ? "Made with FicWrapped from my AO3 Statistics" : "Made with FicWrapped from my AO3 History", pm, 3410); ctx.globalAlpha = 1;
+    ctx.globalAlpha = 0.7; font(ctx, 40, 400, D); ctx.fillText(writer ? "Made with FicWrapped from my AO3 Statistics" : lx("Made with FicWrapped from my AO3 History"), pm, 3410); ctx.globalAlpha = 1;
     if (opts.watermark) { // three slanted rows, light fill with a dark outline so it shows on all three colours and on the panels
       ctx.save(); ctx.translate(PW / 2, PH / 2); ctx.rotate(-Math.PI / 5); ctx.textAlign = "center";
       font(ctx, 400, 800, D); ctx.lineWidth = 12; ctx.fillStyle = C.paper; ctx.strokeStyle = C.ink;
@@ -587,7 +587,10 @@
   }
 
   // what a style can draw with
-  const K = { heading: (...a) => { const s = STYLE; STYLE = null; try { return heading(...a); } finally { STYLE = s; } }, W, H, M, C, BASE, get D() { return D; }, get S() { return S; }, font, lines, text, fit, box, sticker, squares, fmt, plural, rng, mix, contrast, shape, SHAPES,
+  // Bookmarks Edition: the same cards, worded for bookmarks. Only our own copy goes through lx(), never fic titles or tags.
+  const LEX = {"Words count every fic you opened, finished or not. Reading time assumes 250 words a minute.": "Words count every fic you saved, finished or not. Reading time assumes 250 words a minute.", "Words count every fic I opened, finished or not. Reading time assumes 250 words a minute.": "Words count every fic I saved, finished or not. Reading time assumes 250 words a minute.", "AO3 was offline 29 Oct to 15 Nov 2026, so those days are blank for everyone. Rereads count in the month you last opened them.": "AO3 was offline 29 Oct to 15 Nov 2026, so those days are blank for everyone. Each fic counts in the month you bookmarked it.", "AO3 was offline 29 Oct to 15 Nov 2026, so those days are blank for everyone. Rereads count in the month I last opened them.": "AO3 was offline 29 Oct to 15 Nov 2026, so those days are blank for everyone. Each fic counts in the month I bookmarked it.", "AO3 only remembers the last time you opened each fic, so rereads count in the month you last visited.": "Each fic counts once, in the month you bookmarked it.", "AO3 only remembers the last time I opened each fic, so rereads count in the month I last visited.": "Each fic counts once, in the month I bookmarked it.", "visits in total": "authors in total", "visit in total": "author in total", "VISITS IN TOTAL": "AUTHORS IN TOTAL", "You opened": "You saved", "YOU OPENED": "YOU SAVED", "I opened": "I saved", "You opened…": "You saved…", "FICS OPENED": "FICS SAVED", "Fics opened": "Fics saved", "Fic opened": "Fic saved", "Nothing opened": "Nothing saved", "No fics opened this year, so far.": "No fics saved this year, so far.", "Visits": "Authors", "VISITS": "AUTHORS", "Visit": "Author", "VISIT": "AUTHOR", "A quiet year on the History page.": "A quiet year on the Bookmarks page.", "VERY FULL HISTORY PAGE": "VERY FULL BOOKMARKS PAGE", "Made with FicWrapped from my AO3 History": "Made with FicWrapped from my AO3 Bookmarks", "No visit dates to sort by month.": "No bookmark dates to sort by month.", "History": "Bookmarks"};
+  function lx(s) { return root.FWCards && root.FWCards.mode === "bookmarks" && Object.prototype.hasOwnProperty.call(LEX, s) ? LEX[s] : s; }
+  const K = { lx, heading: (...a) => { const s = STYLE; STYLE = null; try { return heading(...a); } finally { STYLE = s; } }, W, H, M, C, BASE, get D() { return D; }, get S() { return S; }, font, lines, text, fit, box, sticker, squares, fmt, plural, rng, mix, contrast, shape, SHAPES,
     MONTHS, MONTHS_LONG, RCOL, RSHORT, CARDS, rankList: (...a) => { const s = STYLE; STYLE = null; try { return rankList(...a); } finally { STYLE = s; } } };
-  root.FWCards = { W, H, plan, draw, poster, pdfFromCanvas, C, RSHORT, THEMES, STYLES, K, addStyle(key, def) { STYLES[key] = def; } };
+  root.FWCards = { mode: null, W, H, plan, draw, poster, pdfFromCanvas, C, RSHORT, THEMES, STYLES, K, addStyle(key, def) { STYLES[key] = def; } };
 })(typeof self !== "undefined" ? self : this);

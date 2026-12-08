@@ -338,7 +338,7 @@
     [[110, 760, 26], [980, 1110, 30], [820, 1150, 18], [260, 200, 20]].forEach(([x, y, z]) => glint(ctx, x, y, z));
     // the summary line in the window's body (frame draws the window)
     ctx.textAlign = "left"; ctx.fillStyle = NIGHT; ctx.font = `600 54px ${DISP}`;
-    const line = writer ? `${K.plural(st.works, "work")} ${st.year === "all" ? "posted" : "posted or updated"}, ${K.fmt(st.words)} words written.` : `${K.fmt(st.works)} fics, ${K.fmt(st.words)} words, and one very full History page.`;
+    const line = writer ? `${K.plural(st.works, "work")} ${st.year === "all" ? "posted" : "posted or updated"}, ${K.fmt(st.words)} words written.` : `${K.fmt(st.works)} fics, ${K.fmt(st.words)} words, and one very full ${K.lx("History")} page.`;
     const ls = K.lines(ctx, line, W - 2 * M - 20, 4), lh = 70, top = 1342 + (422 - ls.length * lh) / 2 + 46;
     ls.forEach((l, i) => ctx.fillText(l, M + 10, top + i * lh));
     ctx.restore();
@@ -346,8 +346,8 @@
   }
 
   function numbers(ctx, st, o, k) {
-    const rows = [[K.fmt(st.words), "words, give or take"], [st.novels >= 1 ? `≈ ${st.novels}` : "< 1", st.novels === 1 ? "novel's worth" : "novels' worth"], [K.fmt(st.hours), st.hours === 1 ? "hour of reading" : "hours of reading"], [K.fmt(st.visits), "visits in total"]];
-    return stickerCard(ctx, st, k, "You opened", K.fmt(st.works), st.works === 1 ? "fic" : "different fics", rows, "Words count every fic you opened, finished or not. Reading time assumes 250 words a minute.");
+    const rows = [[K.fmt(st.words), "words, give or take"], [st.novels >= 1 ? `≈ ${st.novels}` : "< 1", st.novels === 1 ? "novel's worth" : "novels' worth"], [K.fmt(st.hours), st.hours === 1 ? "hour of reading" : "hours of reading"], [K.fmt(st.visits), K.lx("visits in total")]];
+    return stickerCard(ctx, st, k, K.lx("You opened"), K.fmt(st.works), st.works === 1 ? "fic" : "different fics", rows, K.lx("Words count every fic you opened, finished or not. Reading time assumes 250 words a minute."));
   }
   function wwords(ctx, st, o, k) {
     const rows = [[K.fmt(st.works), st.year === "all" ? (st.works === 1 ? "work" : "works") : (st.works === 1 ? "work posted or updated" : "works posted or updated")],
@@ -386,7 +386,7 @@
       ctx.font = `600 30px ${DISP}`; ctx.fillText(unit, x0 + nw, by);
     });
     ctx.textAlign = "left"; ctx.fillStyle = NIGHT; ctx.globalAlpha = 0.8; ctx.font = `400 28px ${DISP}`;
-    K.text(ctx, String(st.year) === "2026" ? "AO3 was offline 29 Oct to 15 Nov 2026, so those days are blank for everyone. Rereads count in the month you last opened them." : "AO3 only remembers the last time you opened each fic, so rereads count in the month you last visited.", M, 1640, W - 2 * M, 38, 3);
+    K.text(ctx, String(st.year) === "2026" ? K.lx("AO3 was offline 29 Oct to 15 Nov 2026, so those days are blank for everyone. Rereads count in the month you last opened them.") : K.lx("AO3 only remembers the last time you opened each fic, so rereads count in the month you last visited."), M, 1640, W - 2 * M, 38, 3);
     ctx.restore();
     return C.paper;
   }
@@ -615,7 +615,7 @@
     ctx.fillStyle = NIGHT; y = K.text(ctx, name, L, y, R - L, Math.round(ns * 1.1), 2);
     ctx.fillStyle = C.hot; ctx.font = `34px ${SCRIPT}`; ctx.fillText((writer ? "Writer type: " : "Reader type: ") + st.type.name.replace(/^The /, ""), L, y + 6, R - L); y += 96;
     const stats = writer ? [["Works", K.fmt(st.works)], ["Words", K.fmt(st.words)], [st.year === "all" ? "Hits" : "Hits, all-time", K.fmt(st.hits)], [st.year === "all" ? "Kudos" : "Kudos, all-time", K.fmt(st.kudos)]]
-      : [["Works", K.fmt(st.works)], ["Words", K.fmt(st.words)], ["Visits", K.fmt(st.visits)], ["Fandoms", K.fmt(st.fandoms.length)]];
+      : [["Works", K.fmt(st.works)], ["Words", K.fmt(st.words)], [K.lx("Visits"), K.fmt(st.visits)], ["Fandoms", K.fmt(st.fandoms.length)]];
     stats.forEach(([key, v], i) => { const x = L + (i % 2) * ((R - L) / 2), yy = y + Math.floor(i / 2) * 120;
       orb(ctx, x + 12, yy - 10, 12, JELLY[[1, 0, 2, 3][i]]); ctx.fillStyle = NIGHT; ctx.font = `600 30px ${DISP}`; ctx.fillText(key + ":", x + 34, yy);
       let vs = 56; ctx.font = `800 ${vs}px ${DISP}`; while (ctx.measureText(v).width > (R - L) / 2 - 20 && vs > 34) { vs -= 2; ctx.font = `800 ${vs}px ${DISP}`; } ctx.fillText(v, x, yy + 60); });

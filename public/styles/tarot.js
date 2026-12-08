@@ -142,11 +142,11 @@
       // a four-card spread under the big number
       numbers(ctx, st) {
         const cx = W / 2; ctx.textAlign = "center";
-        ctx.fillStyle = C.paper; ctx.font = `italic 58px ${DISP}`; ctx.fillText("You opened", cx, 380);
+        ctx.fillStyle = C.paper; ctx.font = `italic 58px ${DISP}`; ctx.fillText(K.lx("You opened"), cx, 380);
         ctx.font = `${Math.min(300, Math.floor(900 / Math.max(3, K.fmt(st.works).length) * 1.7))}px ${DISP}`; ctx.fillStyle = GOLD; ctx.fillText(K.fmt(st.works), cx, 640, W - 2 * M);
         ctx.fillStyle = C.paper; ctx.font = `italic 50px ${DISP}`; ctx.fillText(st.works === 1 ? "fic" : "different fics", cx, 720);
         [[cx - 260, 700], [cx + 260, 700]].forEach(([x, y]) => sparkle(ctx, x, y - 14, 18, GOLD));
-        const rows = [[K.fmt(st.words), "words, give or take", "I"], [st.novels >= 1 ? `≈ ${st.novels}` : "< 1", st.novels === 1 ? "novel's worth" : "novels' worth", "II"], [K.fmt(st.hours), st.hours === 1 ? "hour of reading" : "hours of reading", "III"], [K.fmt(st.visits), "visits in total", "IV"]];
+        const rows = [[K.fmt(st.words), "words, give or take", "I"], [st.novels >= 1 ? `≈ ${st.novels}` : "< 1", st.novels === 1 ? "novel's worth" : "novels' worth", "II"], [K.fmt(st.hours), st.hours === 1 ? "hour of reading" : "hours of reading", "III"], [K.fmt(st.visits), K.lx("visits in total"), "IV"]];
         const cw = 380, ch = 360, gx = 36, gy = 34, x0 = cx - cw - gx / 2, y0 = 800;
         rows.forEach(([a, b, n], i) => {
           const x = x0 + (i % 2) * (cw + gx), y = y0 + Math.floor(i / 2) * (ch + gy), mx = x + cw / 2;
@@ -160,7 +160,7 @@
           ctx.restore();
         });
         ctx.textAlign = "left";
-        ctx.fillStyle = C.paper; ctx.globalAlpha = 0.8; ctx.font = `28px ${BODY}`; K.text(ctx, "Words count every fic you opened, finished or not. Reading time assumes 250 words a minute.", M, 1630, W - 2 * M, 38, 2); ctx.globalAlpha = 1;
+        ctx.fillStyle = C.paper; ctx.globalAlpha = 0.8; ctx.font = `28px ${BODY}`; K.text(ctx, K.lx("Words count every fic you opened, finished or not. Reading time assumes 250 words a minute."), M, 1630, W - 2 * M, 38, 2); ctx.globalAlpha = 1;
         return C.ink;
       },
       // the wheel of the year: one ray per month, the longest month in gold
@@ -183,7 +183,7 @@
         ctx.font = `600 24px ${BOOK}`; ctx.fillText(K.MONTHS[b].toUpperCase(), cx, cy + 62); ctx.textAlign = "left";
         sparkle(ctx, cx + Math.cos(-Math.PI / 2 + b * Math.PI / 6) * (r1 + 30), cy + Math.sin(-Math.PI / 2 + b * Math.PI / 6) * (r1 + 30), 22, GOLD_D);
         ctx.fillStyle = C.ink; ctx.globalAlpha = 0.8; ctx.font = `28px ${BODY}`;
-        K.text(ctx, String(st.year) === "2026" ? "AO3 was offline 29 Oct to 15 Nov 2026, so those days are blank for everyone. Rereads count in the month you last opened them." : "AO3 only remembers the last time you opened each fic, so rereads count in the month you last visited.", M, 1600, W - 2 * M, 38, 3);
+        K.text(ctx, String(st.year) === "2026" ? K.lx("AO3 was offline 29 Oct to 15 Nov 2026, so those days are blank for everyone. Rereads count in the month you last opened them.") : K.lx("AO3 only remembers the last time you opened each fic, so rereads count in the month you last visited."), M, 1600, W - 2 * M, 38, 3);
         ctx.globalAlpha = 1;
         return C.paper;
       },
@@ -203,7 +203,7 @@
         ctx.font = `210px ${DISP}`; ctx.fillText(yr, cx, 950, 500);
         ctx.font = `30px ${DISP}`; ctx.textAlign = "left"; spaced(ctx, st.kind === "writer" ? "ON AO3, WRITTEN" : "ON AO3, WRAPPED", cx, 1050, 6, "center");
         ctx.fillStyle = C.paper; ctx.textAlign = "center"; ctx.font = `italic 50px ${DISP}`;
-        const line = st.kind === "writer" ? `${K.fmt(st.works)} works and ${K.fmt(st.words)} words, written.` : `${K.fmt(st.works)} fics, ${K.fmt(st.words)} words, and one very full History page.`;
+        const line = st.kind === "writer" ? `${K.fmt(st.works)} works and ${K.fmt(st.words)} words, written.` : `${K.fmt(st.works)} fics, ${K.fmt(st.words)} words, and one very full ${K.lx("History")} page.`;
         K.lines(ctx, line, 760, 3).forEach((l, i) => ctx.fillText(l, cx, 1400 + i * 62));
         ctx.textAlign = "left";
         sparkle(ctx, cx, 1320, 26, GOLD); sparkle(ctx, cx - 60, 1322, 12, GOLD); sparkle(ctx, cx + 60, 1322, 12, GOLD);

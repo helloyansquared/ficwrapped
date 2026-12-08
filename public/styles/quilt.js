@@ -350,7 +350,7 @@
     const sub = writer ? "on AO3, written." : "on AO3, wrapped.", ss = feltFit(ctx, sub, 800, 78, 50);
     felt(ctx, sub, W / 2, by + bh - 52, ss, NAVY, PETAL, { align: "center" });
     // the totals on a label across the lower checks
-    const line = writer ? `${plural(st.works, "work")} ${st.year === "all" ? "posted" : "posted or updated"}, ${K.fmt(st.words)} words written.` : `${K.fmt(st.works)} fics, ${K.fmt(st.words)} words, and one very full History page.`;
+    const line = writer ? `${plural(st.works, "work")} ${st.year === "all" ? "posted" : "posted or updated"}, ${K.fmt(st.words)} words written.` : `${K.fmt(st.works)} fics, ${K.fmt(st.words)} words, and one very full ${K.lx("History")} page.`;
     const tf = fitLines(ctx, line, 720, 3, 42, ital, 30), th = tf.ls.length * tf.s * 1.3 + 70, ty = TOP + 8 * rh - th / 2;
     label(ctx, M + 20, ty, W - 2 * M - 40, th);
     ctx.fillStyle = BROWN; ctx.font = ital(tf.s); ctx.textAlign = "center"; tf.ls.forEach((l, i) => ctx.fillText(l, W / 2, ty + 35 + tf.s * 0.9 + i * tf.s * 1.3)); ctx.textAlign = "left";
@@ -407,7 +407,7 @@
     ctx.save(); ctx.strokeStyle = "rgba(70,99,140,0.6)"; ctx.setLineDash([5, 5]); ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(W - M - sw, ky); ctx.lineTo(W - M, ky + sw); ctx.stroke(); ctx.restore();
     ctx.textAlign = "right"; ctx.fillText("not sewn yet", W - M - sw - 14, ky + 29); ctx.textAlign = "left";
     ctx.fillStyle = C.ink; ctx.globalAlpha = 0.82; ctx.font = body(27, 400);
-    K.text(ctx, String(st.year) === "2026" ? "AO3 was offline 29 Oct to 15 Nov 2026, so those days are blank for everyone. Rereads count in the month you last opened them." : "AO3 only remembers the last time you opened each fic, so rereads count in the month you last visited.", M, 1656, W - 2 * M, 36, 3);
+    K.text(ctx, String(st.year) === "2026" ? K.lx("AO3 was offline 29 Oct to 15 Nov 2026, so those days are blank for everyone. Rereads count in the month you last opened them.") : K.lx("AO3 only remembers the last time you opened each fic, so rereads count in the month you last visited."), M, 1656, W - 2 * M, 36, 3);
     ctx.globalAlpha = 1;
     return C.mint;
   }
@@ -510,9 +510,9 @@
     if (o.note) { ctx.fillStyle = C.paper; ctx.globalAlpha = 0.85; ctx.font = body(28, 400); K.text(ctx, o.note, M, o.after2 ? bot + 110 : bot + 64, W - 2 * M, 36, 2); ctx.globalAlpha = 1; }
   }
   function numbers(ctx, st, o, k) {
-    applique(ctx, k, { lead: "You opened", big: K.fmt(st.works), after: st.works === 1 ? "fic" : "different fics",
-      rows: [[K.fmt(st.words), "words, give or take"], [st.novels >= 1 ? `≈ ${st.novels}` : "< 1", st.novels === 1 ? "novel's worth" : "novels' worth"], [K.fmt(st.hours), st.hours === 1 ? "hour of reading" : "hours of reading"], [K.fmt(st.visits), st.visits === 1 ? "visit in total" : "visits in total"]],
-      note: "Words count every fic you opened, finished or not. Reading time assumes 250 words a minute." });
+    applique(ctx, k, { lead: K.lx("You opened"), big: K.fmt(st.works), after: st.works === 1 ? "fic" : "different fics",
+      rows: [[K.fmt(st.words), "words, give or take"], [st.novels >= 1 ? `≈ ${st.novels}` : "< 1", st.novels === 1 ? "novel's worth" : "novels' worth"], [K.fmt(st.hours), st.hours === 1 ? "hour of reading" : "hours of reading"], [K.fmt(st.visits), st.visits === 1 ? K.lx("visit in total") : K.lx("visits in total")]],
+      note: K.lx("Words count every fic you opened, finished or not. Reading time assumes 250 words a minute.") });
     return C.violet;
   }
   function wwords(ctx, st, o, k) {
@@ -831,7 +831,7 @@
     ctx.fillStyle = NAVY; ctx.font = ital(36); ctx.fillText((writer ? "Writer type: " : "Reader type: ") + String(st.type.name || "").replace(/^The /, ""), L, yy + 6, R - L);
     yy += 74;
     const stats = writer ? [["Works", K.fmt(st.works)], ["Words", K.fmt(st.words)], [all ? "Hits" : "Hits, all-time", K.fmt(st.hits)], [all ? "Kudos" : "Kudos, all-time", K.fmt(st.kudos)]]
-      : [["Works", K.fmt(st.works)], ["Words", K.fmt(st.words)], ["Visits", K.fmt(st.visits)], ["Fandoms", K.fmt(st.fandoms.length)]];
+      : [["Works", K.fmt(st.works)], ["Words", K.fmt(st.words)], [K.lx("Visits"), K.fmt(st.visits)], ["Fandoms", K.fmt(st.fandoms.length)]];
     stats.forEach(([kk, v], i) => {
       const sx = L + (i % 2) * ((R - L) / 2), sy = yy + Math.floor(i / 2) * 112;
       ctx.fillStyle = BROWN; ctx.font = body(30, 600); ctx.fillText(kk + ":", sx, sy);

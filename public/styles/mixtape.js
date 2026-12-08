@@ -290,7 +290,7 @@
       ctx.fillStyle = busy ? "#ff7a6b" : CREAM; ctx.textAlign = "right"; ctx.fillText(K.fmt(n), x + cw - 6, y + ch - 10); ctx.textAlign = "left";
     });
     ctx.fillStyle = CREAM; ctx.globalAlpha = 0.82; ctx.font = sf(28);
-    K.text(ctx, String(st.year) === "2026" ? "AO3 was offline 29 Oct to 15 Nov 2026, so those days are blank for everyone. Rereads count in the month you last opened them." : "AO3 only remembers the last time you opened each fic, so rereads count in the month you last visited.", M, 1660, W - 2 * M, 38, 3);
+    K.text(ctx, String(st.year) === "2026" ? K.lx("AO3 was offline 29 Oct to 15 Nov 2026, so those days are blank for everyone. Rereads count in the month you last opened them.") : K.lx("AO3 only remembers the last time you opened each fic, so rereads count in the month you last visited."), M, 1660, W - 2 * M, 38, 3);
     ctx.globalAlpha = 1;
     return C.ink;
   }
@@ -362,8 +362,8 @@
     return C.ink;
   }
   function numbers(ctx, st) {
-    const rows = [[K.fmt(st.words), "words, give or take"], [st.novels >= 1 ? `≈ ${st.novels}` : "< 1", st.novels === 1 ? "novel's worth" : "novels' worth"], [K.fmt(st.hours), st.hours === 1 ? "hour of reading" : "hours of reading"], [K.fmt(st.visits), "visits in total"]];
-    return tapeDeck(ctx, st, "You opened", K.fmt(st.works), st.works === 1 ? "fic" : "different fics", rows, "Words count every fic you opened, finished or not. Reading time assumes 250 words a minute.");
+    const rows = [[K.fmt(st.words), "words, give or take"], [st.novels >= 1 ? `≈ ${st.novels}` : "< 1", st.novels === 1 ? "novel's worth" : "novels' worth"], [K.fmt(st.hours), st.hours === 1 ? "hour of reading" : "hours of reading"], [K.fmt(st.visits), K.lx("visits in total")]];
+    return tapeDeck(ctx, st, K.lx("You opened"), K.fmt(st.works), st.works === 1 ? "fic" : "different fics", rows, K.lx("Words count every fic you opened, finished or not. Reading time assumes 250 words a minute."));
   }
   function wwords(ctx, st) {
     const rows = [[K.fmt(st.works), st.year === "all" ? (st.works === 1 ? "work" : "works") : (st.works === 1 ? "work posted or updated" : "works posted or updated")],
@@ -486,7 +486,7 @@
   function summary(ctx, st, o, k) {
     const who = o.user ? `${o.user}'s` : "My";
     return unfolded(ctx, st, o, k, st.year === "all" ? "A reading history on one tape" : `A ${st.year} on one tape`,
-      [["Works", K.fmt(st.works)], ["Words", K.fmt(st.words)], ["Visits", K.fmt(st.visits)], ["Fandoms", K.fmt(st.fandoms.length)]],
+      [["Works", K.fmt(st.works)], ["Words", K.fmt(st.words)], [K.lx("Visits"), K.fmt(st.visits)], ["Fandoms", K.fmt(st.fandoms.length)]],
       `${who} ${st.year === "all" ? "AO3" : st.year} fanmix`, "READER TYPE");
   }
   function wsummary(ctx, st, o, k) {
@@ -537,7 +537,7 @@
     ctx.restore();
     const who = o.user ? `${o.user}'s` : "Your", title = `${who} ${st.year === "all" ? "all-time" : st.year} ${writer ? "demo tape" : "fanmix"}`;
     cassette(ctx, 540, 1010, 1000, -0.055, { shell: "#cf3b2c", band: C.ink, packL: 0.78, packR: 0.22, write: (c, s, P) => label(c, P, title) });
-    const line = writer ? `${K.plural(st.works, "work")} ${st.year === "all" ? "posted" : "posted or updated"}, ${K.fmt(st.words)} words written.` : `${K.fmt(st.works)} fics, ${K.fmt(st.words)} words, and one very full History page.`;
+    const line = writer ? `${K.plural(st.works, "work")} ${st.year === "all" ? "posted" : "posted or updated"}, ${K.fmt(st.words)} words written.` : `${K.fmt(st.works)} fics, ${K.fmt(st.words)} words, and one very full ${K.lx("History")} page.`;
     ctx.fillStyle = CREAM; ctx.font = hf(58); K.text(ctx, line, M, 1440, W - 2 * M, 64, 3);
     pencil(ctx, 300, 1712, 700, -0.05, 34);
     return C.violet;

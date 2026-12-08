@@ -2,7 +2,7 @@
 # Facts about AO3 checked against the otwarchive source (readings controller, Pagy limit = ITEMS_PER_PAGE 25,
 # "Turn on History" preference text) on 25 November 2026.
 PUBLISHED = "2026-11-25"
-LAST_UPDATED = "2026-12-07"   # home page; each guide has its own "updated"
+LAST_UPDATED = "2026-12-08"   # home page; each guide has its own "updated"
 CHECKED = "25 November 2026"
 EMAIL = "hello@yansquared.com"
 GITHUB = "https://github.com/helloyansquared/ficwrapped"
@@ -23,6 +23,7 @@ FACTS_ROWS = [
     ("Deleted works", "Counted separately. AO3 keeps only the date for them, so they aren't in the fandom or tag totals."),
     ("AO3 outage, 2026", "AO3 was offline from 29 October to 15 November 2026, so no one's History has visits from those days."),
     ("Reading time", "Total words ÷ 250 words a minute."),
+    ("Bookmarks Edition", "Optional: Use my Bookmarks reads <code>archiveofourown.org/users/your-name/bookmarks</code> instead. A fic counts for the year you bookmarked it, works only (not series or external works), and the visits slot shows how many different authors you saved."),
     ("Speed", "The bookmark reads about one History page (25 fics) a second. If AO3 asks it to slow down, it waits and carries on."),
     ("What you need", "An AO3 account, logged in, with History switched on (AO3 Preferences → Turn on History)."),
     ("FicWrapped", "A free, open-source fan tool first published on 25 November 2026. It never asks for your AO3 password and uploads nothing."),
@@ -80,10 +81,12 @@ QA = {
         "Not an official one. FicWrapped has a Writer's Edition: click the FicWrapped bookmark on AO3, pick the year and click Writer's Edition. It reads your own AO3 Statistics page and works list in your browser and makes cards with the words you posted that year, hits, kudos, comment threads, your most-read work, fandoms, ships and a writer type. It's free and never asks for your password."),
     "writerstats": ("What does the Writer's Edition count?",
         "It uses AO3's own Statistics page for the year you pick. Works count if you posted at least one chapter that year. Words are only the words in chapters posted that year. Hits, kudos, comment threads, bookmarks and subscriptions are all-time totals for those works, because AO3 doesn't split them by year."),
+    "bookmarks": ("Can I make my AO3 Wrapped from my Bookmarks instead of my History?",
+        "Yes. History counts every fic you opened, finished or not. If you bookmark what you actually read, click the FicWrapped bookmark on AO3, pick the year and click Use my Bookmarks. It reads your own Bookmarks pages, private bookmarks included, and makes the same cards from the fics you bookmarked that year, in the month you bookmarked them. Bookmarked series and external works aren't counted, and the most-visited card is left out, because every bookmark counts once."),
     "anon": ("Will the Writer's Edition show my anonymous or unrevealed works?",
         "AO3's Statistics page includes them. When FicWrapped manages to read your whole works list, it leaves off the cards any work that isn't on it, because AO3 keeps anonymous and unrevealed works off your works list. If it couldn't read the whole list, it tells you and leaves everything ticked. Either way you can tick or untick every work before you save or share, so check the list if you have exchange fics."),
     "password": ("Does FicWrapped need my AO3 password?",
-        "No. You log in to AO3 yourself, on AO3, as usual. The bookmark runs in that AO3 tab, reads only your own History pages (or, for the Writer's Edition, your own Statistics page and works list) and passes the list to the FicWrapped tab you open. It never sees your password or cookies, and nothing is uploaded to a server."),
+        "No. You log in to AO3 yourself, on AO3, as usual. The bookmark runs in that AO3 tab, reads only your own History pages (or your own Bookmarks pages if you choose them, or, for the Writer's Edition, your own Statistics page and works list) and passes the list to the FicWrapped tab you open. It never sees your password or cookies, and nothing is uploaded to a server."),
     "tools": ("What AO3 Wrapped tools are there?",
         "None are official; all are fan-made. On 26 November 2026 we found a website that logs in for you (BotHermione Wrapped), Python scripts you run yourself (teresachenec's ao3wrapped and twitchy-ears' ao3-wrapped), Colab notebooks (lynx-laurel's AO3 Wrapped 2025, nyxbda's and anulomufa's), browser extensions (ao3wrapped.vercel.app for Chrome, and the AO3-wrapped and AO3+ add-ons for Firefox) and FicWrapped, which uses a bookmark or pasted History pages. On 29 November 2026 we added LifeSim's AO3 Wrapped, which reads History pages you paste, and SpaceOddish's spreadsheet, which counts your Bookmarks instead of your History; lynx-laurel's notebook now says it no longer works. The table on our AO3 Wrapped without a password page lists what each one says about passwords, where it runs and phones."),
     "whichpass": ("Which AO3 Wrapped tools ask for my AO3 password?",
@@ -107,7 +110,7 @@ QA = {
     "forwho": ("Who is FicWrapped for, and when should I use something else?",
         "FicWrapped is for AO3 readers who want a year in review of their own reading without giving a website their password. It works in any browser that can run a bookmark, including phones, or by pasting your History. Use something else if you want statistics for all of AO3 (AO3's yearly statistics posts cover the whole archive) . For works you posted, use the Writer's Edition, which turns your AO3 Statistics page into cards. If your AO3 History was switched off, FicWrapped can only count what History recorded."),
     "safe": ("Is it safe to run a bookmark on AO3?",
-        "A bookmark runs code in the AO3 tab, so only use ones you can read. FicWrapped's script is short, published at ficwrapped.yansquared.com/c.js and on GitHub, and it only fetches your own History and Marked for Later pages, or, if you pick the Writer's Edition, your own Statistics page and works list, about one page a second. It never opens a work, so it can't add works to your History or add hits. FicWrapped is an unofficial fan tool. If you'd rather not run any code on AO3, use the paste option."),
+        "A bookmark runs code in the AO3 tab, so only use ones you can read. FicWrapped's script is short, published at ficwrapped.yansquared.com/c.js and on GitHub, and it only fetches your own History and Marked for Later pages, or your own Bookmarks pages if you pick them, or, if you pick the Writer's Edition, your own Statistics page and works list, about one page a second. It never opens a work, so it can't add works to your History or add hits. FicWrapped is an unofficial fan tool. If you'd rather not run any code on AO3, use the paste option."),
     "blocked": ("Will AO3 block me for using it?",
         "FicWrapped reads your History at about the pace of someone clicking Next, and it backs off when AO3 says to retry later. That's far gentler than downloading fics. If AO3 is down or under maintenance, wait and try again later."),
     "lastyear": ("Can I make an AO3 Wrapped for last year?",
@@ -123,7 +126,7 @@ QA = {
     "keepoff": ("If I switch History off, is my old History deleted?",
         "No. AO3 says works you visited while History was on are still saved after you switch it off; you just have to switch it back on to see them. To remove them, use Clear History, which can't be undone."),
 }
-HOME_FAQ = ["official", "how", "writers", "stats", "password", "phone", "unfinished", "months", "low", "empty", "slow", "lastyear", "free", "forwho", "safe", "blocked", "topships", "fictoepub"]
+HOME_FAQ = ["official", "how", "writers", "bookmarks", "stats", "password", "phone", "unfinished", "months", "low", "empty", "slow", "lastyear", "free", "forwho", "safe", "blocked", "topships", "fictoepub"]
 
 PAGES = [
     {
@@ -351,7 +354,7 @@ PAGES = [
 <h2>What FicWrapped's bookmark does</h2>
 <ul>
 <li>Loads two small files from ficwrapped.yansquared.com: <a href="/c.js">c.js</a> (the box you see) and <a href="/core.js">core.js</a> (reads the pages).</li>
-<li>Fetches only <code>/users/your-name/readings</code> pages, about one a second, plus Marked for Later if you tick it. If you click Writer's Edition instead, it fetches only your own Statistics page and works list (<code>/users/your-name/stats</code> and <code>/users/your-name/works</code>).</li>
+<li>Fetches only <code>/users/your-name/readings</code> pages, about one a second, plus Marked for Later if you tick it. If you click Writer's Edition instead, it fetches only your own Statistics page and works list (<code>/users/your-name/stats</code> and <code>/users/your-name/works</code>). If you click Use my Bookmarks, it fetches only your own Bookmarks pages (<code>/users/your-name/bookmarks</code>).</li>
 <li>Never opens a work, so it can't add works to your History or add hits. (AO3's <a href="https://archiveofourown.org/known_issues">Known Issues</a> page says unofficial scripts or browser extensions are a likely cause when works you never viewed appear in History.)</li>
 <li>Passes the list to the FicWrapped tab you open with <code>postMessage</code>. No server receives it.</li>
 <li>Doesn't read your password, cookies, messages, drafts or anything else on your account.</li>

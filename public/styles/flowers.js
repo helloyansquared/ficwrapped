@@ -334,7 +334,7 @@
     sheet(ctx, tx, ty, tw, th, "#fffdf8", true);
     ctx.fillStyle = C.hot; ctx.font = semi(22); spaced(ctx, `HERBARIUM · AO3 · ${st.year === "all" ? "ALL TIME" : st.year}`, cx, ty + 66, 5, "center");
     ctx.fillStyle = C.ink; ctx.font = ital(38); ctx.textAlign = "center";
-    const line = writer ? `${K.plural(st.works, "work")} ${st.year === "all" ? "posted" : "posted or updated"}, ${K.fmt(st.words)} words written.` : `${K.fmt(st.works)} fics, ${K.fmt(st.words)} words, and one very full History page.`;
+    const line = writer ? `${K.plural(st.works, "work")} ${st.year === "all" ? "posted" : "posted or updated"}, ${K.fmt(st.words)} words written.` : `${K.fmt(st.works)} fics, ${K.fmt(st.words)} words, and one very full ${K.lx("History")} page.`;
     K.lines(ctx, line, tw - 100, 3).forEach((l, i) => ctx.fillText(l, cx, ty + 124 + i * 48));
     ctx.textAlign = "left";
     ribbon(ctx, cx, gy + 14, r);
@@ -362,8 +362,8 @@
     return C.ink;
   }
   function numbers(ctx, st, o, k) {
-    const rows = [[K.fmt(st.words), "words, give or take"], [st.novels >= 1 ? `≈ ${st.novels}` : "< 1", st.novels === 1 ? "novel's worth" : "novels' worth"], [K.fmt(st.hours), st.hours === 1 ? "hour of reading" : "hours of reading"], [K.fmt(st.visits), "visits in total"]];
-    return numbersCard(ctx, st, k, "You opened", K.fmt(st.works), st.works === 1 ? "fic" : "different fics", rows, "Words count every fic you opened, finished or not. Reading time assumes 250 words a minute.");
+    const rows = [[K.fmt(st.words), "words, give or take"], [st.novels >= 1 ? `≈ ${st.novels}` : "< 1", st.novels === 1 ? "novel's worth" : "novels' worth"], [K.fmt(st.hours), st.hours === 1 ? "hour of reading" : "hours of reading"], [K.fmt(st.visits), K.lx("visits in total")]];
+    return numbersCard(ctx, st, k, K.lx("You opened"), K.fmt(st.works), st.works === 1 ? "fic" : "different fics", rows, K.lx("Words count every fic you opened, finished or not. Reading time assumes 250 words a minute."));
   }
   function wwords(ctx, st, o, k) {
     const rows = [[K.fmt(st.works), st.year === "all" ? (st.works === 1 ? "work" : "works") : (st.works === 1 ? "work posted or updated" : "works posted or updated")],
@@ -432,7 +432,7 @@
       ctx.textAlign = "left";
     });
     ctx.fillStyle = C.ink; ctx.globalAlpha = 0.78; ctx.font = reg(27);
-    K.text(ctx, String(st.year) === "2026" ? "AO3 was offline 29 Oct to 15 Nov 2026, so those days are blank for everyone. Rereads count in the month you last opened them." : "AO3 only remembers the last time you opened each fic, so rereads count in the month you last visited.", M, 1624, W - 2 * M, 37, 3);
+    K.text(ctx, String(st.year) === "2026" ? K.lx("AO3 was offline 29 Oct to 15 Nov 2026, so those days are blank for everyone. Rereads count in the month you last opened them.") : K.lx("AO3 only remembers the last time you opened each fic, so rereads count in the month you last visited."), M, 1624, W - 2 * M, 37, 3);
     ctx.globalAlpha = 1;
     return C.paper;
   }
@@ -550,7 +550,7 @@
     y = K.text(ctx, name, L, y, R - L, Math.round(sz * 1.1), 2);
     ctx.font = ital(37); ctx.fillText((writer ? "Writer type: " : "Reader type: ") + st.type.name.replace(/^The /, ""), L, y + 10, R - L); y += 90;
     const stats = writer ? [["Works", K.fmt(st.works)], ["Words", K.fmt(st.words)], [st.year === "all" ? "Hits" : "Hits, all-time", K.fmt(st.hits)], [st.year === "all" ? "Kudos" : "Kudos, all-time", K.fmt(st.kudos)]]
-      : [["Works", K.fmt(st.works)], ["Words", K.fmt(st.words)], ["Visits", K.fmt(st.visits)], ["Fandoms", K.fmt(st.fandoms.length)]];
+      : [["Works", K.fmt(st.works)], ["Words", K.fmt(st.words)], [K.lx("Visits"), K.fmt(st.visits)], ["Fandoms", K.fmt(st.fandoms.length)]];
     stats.forEach(([key, v], i) => { const x = L + (i % 2) * ((R - L) / 2), yy = y + Math.floor(i / 2) * 110; ctx.fillStyle = C.ink; ctx.font = semi(27); ctx.fillText(key + ":", x, yy); fitFont(ctx, v, (R - L) / 2 - 20, 50, 30, semi); ctx.fillText(v, x, yy + 58); });
     return C.lilac;
   }

@@ -356,7 +356,7 @@
     ctx.restore();
     return y + (ls.length - 1) * lh + Math.round(f.s * 0.42);
   }
-  const NOTE_MONTHS = st => String(st.year) === "2026" ? "AO3 was offline 29 Oct to 15 Nov 2026, so those days are blank for everyone. Rereads count in the month you last opened them." : "AO3 only remembers the last time you opened each fic, so rereads count in the month you last visited.";
+  const NOTE_MONTHS = st => String(st.year) === "2026" ? K.lx("AO3 was offline 29 Oct to 15 Nov 2026, so those days are blank for everyone. Rereads count in the month you last opened them.") : K.lx("AO3 only remembers the last time you opened each fic, so rereads count in the month you last visited.");
   function note(ctx, str, y) { ctx.save(); ctx.fillStyle = SUB; ctx.font = body(28); ctext(ctx, str, W / 2, y, W - 2 * M, 38, 3); ctx.restore(); }
   // a centred line under a heading: one line if it fits a little smaller, else two of about equal width.
   // Returns the baseline of its last line.
@@ -428,7 +428,7 @@
     const yr = st.year === "all" ? "EVER" : String(st.year), ys = fitF(ctx, yr, sw - 160, 262, big, 120);
     lit(ctx, yr, W / 2, sy + 236, ys, MAG, sw - 160);
     ctx.fillStyle = TXT; caps(ctx, writer ? "ON AO3, WRITTEN." : "ON AO3, WRAPPED.", W / 2, sy + sh - 62, 46, 9, sw - 140, "center");
-    const line = writer ? `${plural(st.works, "work")} ${st.year === "all" ? "posted" : "posted or updated"}, ${K.fmt(st.words)} words written.` : `${K.fmt(st.works)} fics, ${K.fmt(st.words)} words, and one very full History page.`;
+    const line = writer ? `${plural(st.works, "work")} ${st.year === "all" ? "posted" : "posted or updated"}, ${K.fmt(st.words)} words written.` : `${K.fmt(st.works)} fics, ${K.fmt(st.words)} words, and one very full ${K.lx("History")} page.`;
     ctx.fillStyle = TXT; ctx.font = body(40); const cl = K.lines(ctx, line, W - 2 * M - 20, 3), cb = cl.length === 2 && balance2(ctx, line, W - 2 * M - 20);
     (cb || cl).forEach((l, i) => ctx.fillText(l, W / 2, 1268 + i * 50));
     ctx.restore();
@@ -466,9 +466,9 @@
     });
   }
   function numbers(ctx, st, o, k) {
-    return tally(ctx, k, "You opened", K.fmt(st.works), st.works === 1 ? "fic" : "different fics",
-      [[K.fmt(st.words), "words, give or take"], [st.novels >= 1 ? `≈ ${st.novels}` : "< 1", st.novels === 1 ? "novel's worth" : "novels' worth"], [K.fmt(st.hours), st.hours === 1 ? "hour of reading" : "hours of reading"], [K.fmt(st.visits), "visits in total"]],
-      "Words count every fic you opened, finished or not. Reading time assumes 250 words a minute.");
+    return tally(ctx, k, K.lx("You opened"), K.fmt(st.works), st.works === 1 ? "fic" : "different fics",
+      [[K.fmt(st.words), "words, give or take"], [st.novels >= 1 ? `≈ ${st.novels}` : "< 1", st.novels === 1 ? "novel's worth" : "novels' worth"], [K.fmt(st.hours), st.hours === 1 ? "hour of reading" : "hours of reading"], [K.fmt(st.visits), K.lx("visits in total")]],
+      K.lx("Words count every fic you opened, finished or not. Reading time assumes 250 words a minute."));
   }
   function wwords(ctx, st, o, k) {
     const all = st.year === "all";
@@ -749,7 +749,7 @@
     ctx.fillStyle = SUB; ctx.font = body(38); ctx.fillText((writer ? "Writer type: " : "Reader type: ") + st.type.name.replace(/^The /, ""), W / 2, dv + 184, w - 140);
     ctx.restore();
     const stats = writer ? [["Works", K.fmt(st.works)], ["Words", K.fmt(st.words)], [all ? "Hits" : "Hits, all-time", K.fmt(st.hits)], [all ? "Kudos" : "Kudos, all-time", K.fmt(st.kudos)]]
-      : [["Works", K.fmt(st.works)], ["Words", K.fmt(st.words)], ["Visits", K.fmt(st.visits)], ["Fandoms", K.fmt(st.fandoms.length)]];
+      : [["Works", K.fmt(st.works)], ["Words", K.fmt(st.words)], [K.lx("Visits"), K.fmt(st.visits)], ["Fandoms", K.fmt(st.fandoms.length)]];
     const cw = (R - L) / 4;
     stats.forEach(([a, b], i) => {
       const cx = L + cw * (i + 0.5), cy = dv + 300;

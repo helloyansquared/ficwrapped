@@ -207,7 +207,7 @@
     const who = o.user ? `${o.user}'s` : "Your";
     fitFont(ctx, who, W - 2 * M, 76, 30, s => `600 ${s}px ${SANS}`); ctx.textAlign = "center"; ctx.fillText(who, W / 2, hubY + 184, W - 2 * M);
     ctx.font = `800 92px ${COND}`; ctx.fillText(writer ? "AO3, written." : "AO3, wrapped.", W / 2, hubY + 280); ctx.textAlign = "left";
-    const line = writer ? `${K.plural(st.works, "work")} ${st.year === "all" ? "posted" : "posted or updated"}, ${fmt(st.words)} words written.` : `${fmt(st.works)} fics, ${fmt(st.words)} words, and one very full History page.`;
+    const line = writer ? `${K.plural(st.works, "work")} ${st.year === "all" ? "posted" : "posted or updated"}, ${fmt(st.words)} words written.` : `${fmt(st.works)} fics, ${fmt(st.words)} words, and one very full ${K.lx("History")} page.`;
     ctx.font = `400 42px ${SANS}`; const nl = K.lines(ctx, line, W - 2 * M - 110, 3).length, ph = 70 + nl * 56;
     panel(ctx, M, 1450, W - 2 * M, ph, WHITE, 26, true);
     ctx.fillStyle = INK; ctx.font = `400 42px ${SANS}`; K.text(ctx, line, M + 60, 1450 + 86, W - 2 * M - 110, 56, 3);
@@ -240,8 +240,8 @@
     return C.ink;
   }
   function numbers(ctx, st, o, k) {
-    const rows = [[fmt(st.words), "words, give or take"], [st.novels >= 1 ? `≈ ${st.novels}` : "< 1", st.novels === 1 ? "novel's worth" : "novels' worth"], [fmt(st.hours), st.hours === 1 ? "hour of reading" : "hours of reading"], [fmt(st.visits), "visits in total"]];
-    return totals(ctx, st, k, "You opened", fmt(st.works), st.works === 1 ? "fic" : "different fics", rows, "Words count every fic you opened, finished or not. Reading time assumes 250 words a minute.");
+    const rows = [[fmt(st.words), "words, give or take"], [st.novels >= 1 ? `≈ ${st.novels}` : "< 1", st.novels === 1 ? "novel's worth" : "novels' worth"], [fmt(st.hours), st.hours === 1 ? "hour of reading" : "hours of reading"], [fmt(st.visits), K.lx("visits in total")]];
+    return totals(ctx, st, k, K.lx("You opened"), fmt(st.works), st.works === 1 ? "fic" : "different fics", rows, K.lx("Words count every fic you opened, finished or not. Reading time assumes 250 words a minute."));
   }
   function wwords(ctx, st, o, k) {
     const rows = [[fmt(st.works), st.year === "all" ? (st.works === 1 ? "work" : "works") : (st.works === 1 ? "work posted or updated" : "works posted or updated")],
@@ -310,7 +310,7 @@
       let s = 72; ctx.font = `800 ${s}px ${COND}`; while (ctx.measureText(fmt(v)).width > 200 && s > 36) { s -= 4; ctx.font = `800 ${s}px ${COND}`; }
       ctx.fillText(fmt(v), x, y + 66 + 62); ctx.globalAlpha = 1; ctx.textAlign = "left";
     });
-    note(ctx, String(st.year) === "2026" ? "AO3 was offline 29 Oct to 15 Nov 2026, so those days are blank for everyone. Rereads count in the month you last opened them." : "AO3 only remembers the last time you opened each fic, so rereads count in the month you last visited.", INK, 1630);
+    note(ctx, String(st.year) === "2026" ? K.lx("AO3 was offline 29 Oct to 15 Nov 2026, so those days are blank for everyone. Rereads count in the month you last opened them.") : K.lx("AO3 only remembers the last time you opened each fic, so rereads count in the month you last visited."), INK, 1630);
     return C.paper;
   }
 
@@ -394,7 +394,7 @@
     ctx.fillStyle = INK; ctx.font = `800 ${ns}px ${SANS}`; nls.forEach((l, i) => ctx.fillText(l, M + 52, nameY + i * ns * 1.1));
     ctx.font = `400 36px ${SANS}`; ctx.fillText((writer ? "Writer type: " : "Reader type: ") + st.type.name.replace(/^The /, ""), M + 52, typeY, nw);
     const stats = writer ? [["Works", fmt(st.works)], ["Words", fmt(st.words)], [st.year === "all" ? "Hits" : "Hits, all-time", fmt(st.hits)], [st.year === "all" ? "Kudos" : "Kudos, all-time", fmt(st.kudos)]]
-      : [["Works", fmt(st.works)], ["Words", fmt(st.words)], ["Visits", fmt(st.visits)], ["Fandoms", fmt(st.fandoms.length)]];
+      : [["Works", fmt(st.works)], ["Words", fmt(st.words)], [K.lx("Visits"), fmt(st.visits)], ["Fandoms", fmt(st.fandoms.length)]];
     const cw = (W - 2 * M - 104) / 2;
     stats.forEach(([kk, v], i) => {
       const x = M + 52 + (i % 2) * cw, yy = statY + Math.floor(i / 2) * sp;

@@ -369,7 +369,7 @@
     ctx.restore();
     // the blurb box
     ctx.save(); ctx.translate(M, 1206); ctx.rotate(-0.03);
-    const line = writer ? `${K.plural(st.works, "work")}, ${K.fmt(st.words)} words and one very busy keyboard.` : `${K.fmt(st.words)} words and one very full History page.`;
+    const line = writer ? `${K.plural(st.works, "work")}, ${K.fmt(st.words)} words and one very busy keyboard.` : `${K.fmt(st.words)} words and one very full ${K.lx("History")} page.`;
     ctx.font = `600 38px ${LIT}`; const ls = K.lines(ctx, line, 470, 4), bh = 60 + ls.length * 50;
     ctx.fillStyle = BLACK; ctx.fillRect(12, 12, 530, bh); ctx.fillStyle = YEL; ctx.fillRect(0, 0, 530, bh); ctx.strokeStyle = BLACK; ctx.lineWidth = 4; ctx.strokeRect(0, 0, 530, bh);
     ctx.fillStyle = BLACK; ls.forEach((l, i) => ctx.fillText(l, 30, 66 + i * 50));
@@ -406,10 +406,10 @@
     return C.mint;
   }
   const novel = st => [st.novels >= 1 ? K.fmt(st.novels) : "< 1", st.novels >= 1 && st.novels !== 1 ? "novels' worth, roughly" : "novel's worth"];
-  S.cards.numbers = (ctx, st, o, k) => backCover(ctx, st, k, "YOU OPENED", K.fmt(st.works), st.works === 1 ? "FIC" : "DIFFERENT FICS",
-    [[K.fmt(st.words), "words, give or take"], novel(st), [K.fmt(st.hours), st.hours === 1 ? "hour of reading" : "hours of reading"], [K.fmt(st.visits), st.visits === 1 ? "visit in total" : "visits in total"]],
+  S.cards.numbers = (ctx, st, o, k) => backCover(ctx, st, k, K.lx("YOU OPENED"), K.fmt(st.works), st.works === 1 ? "FIC" : "DIFFERENT FICS",
+    [[K.fmt(st.words), "words, give or take"], novel(st), [K.fmt(st.hours), st.hours === 1 ? "hour of reading" : "hours of reading"], [K.fmt(st.visits), st.visits === 1 ? K.lx("visit in total") : K.lx("visits in total")]],
     [["I couldn't put it down.", "you, long past midnight"], ["Gripping. Devastating. Would reread.", "also you"], ["Where did the year go?", "your sleep schedule"]],
-    "Words count every fic you opened, finished or not. Reading time assumes 250 words a minute.");
+    K.lx("Words count every fic you opened, finished or not. Reading time assumes 250 words a minute."));
   S.cards.wwords = (ctx, st, o, k) => backCover(ctx, st, k, "YOU WROTE", K.fmt(st.words), st.year === "all" ? "WORDS ON AO3" : `WORDS IN ${st.year}`,
     [[K.fmt(st.works), st.year === "all" ? (st.works === 1 ? "work" : "works") : (st.works === 1 ? "work posted or updated" : "works posted or updated")], novel(st),
       [K.fmt(st.fandoms.length), st.fandoms.length === 1 ? "fandom" : "fandoms"], [K.fmt(st.avgWords), "words per work"]],
@@ -603,7 +603,7 @@
     cur = k; const r = K.rng("shelf"), ms = st.months && st.months.length === 12 ? st.months : Array(12).fill(0), b = st.busiest >= 0 && st.busiest < 12 ? st.busiest : 0;
     const max = Math.max(1, ...ms), busy = ms[b] > 0;
     ctx.fillStyle = BLACK; heading(ctx, "Your reading year", 330, k, true);
-    const sub = busy ? `${K.MONTHS_LONG[b]} was your biggest month, with ${K.fmt(ms[b])} fic${ms[b] === 1 ? "" : "s"}.` : "No fics opened this year, so far.";
+    const sub = busy ? `${K.MONTHS_LONG[b]} was your biggest month, with ${K.fmt(ms[b])} fic${ms[b] === 1 ? "" : "s"}.` : K.lx("No fics opened this year, so far.");
     fitFont(ctx, sub, W - 2 * M, 42, 34, LIT, "italic "); K.text(ctx, sub, M, 432, W - 2 * M, 54, 2);
     const shelf = 1428, top = 628, slot = (W - 2 * M) / 12, inks = [RED, CREAM, BLACK, YEL, ORANGE, BLACK, RED, YEL, CREAM, ORANGE, BLACK, RED];
     // the shelf board and its brackets
@@ -628,7 +628,7 @@
       ctx.textAlign = "left";
     });
     ctx.fillStyle = BLACK; ctx.globalAlpha = 0.88; ctx.font = `28px ${LIT}`;
-    K.text(ctx, String(st.year) === "2026" ? "AO3 was offline 29 Oct to 15 Nov 2026, so those days are blank for everyone. Rereads count in the month you last opened them." : "AO3 only remembers the last time you opened each fic, so rereads count in the month you last visited.", M, 1572, W - 2 * M, 38, 3);
+    K.text(ctx, String(st.year) === "2026" ? K.lx("AO3 was offline 29 Oct to 15 Nov 2026, so those days are blank for everyone. Rereads count in the month you last opened them.") : K.lx("AO3 only remembers the last time you opened each fic, so rereads count in the month you last visited."), M, 1572, W - 2 * M, 38, 3);
     ctx.globalAlpha = 1;
     return C.mint;
   };
@@ -720,7 +720,7 @@
   const sumRows = st => [["RATING", topRating(st), 1], ["FANDOMS", st.fandoms.slice(0, 4).map(f => f.short).join(", ")], ["RELATIONSHIPS", st.ships.slice(0, 3).map(s => s.name).join(", ")],
     ["CHARACTERS", st.chars.slice(0, 4).map(s => s.name).join(", ")], ["ADDITIONAL TAGS", st.tags.slice(0, 6).map(s => s.name).join(", ")]];
   S.cards.summary = (ctx, st, o, k) => omnibus(ctx, st, o, k, sumRows(st),
-    [["WORKS", K.fmt(st.works)], ["WORDS", K.fmt(st.words)], ["VISITS", K.fmt(st.visits)], ["FANDOMS", K.fmt(st.fandoms.length)]],
+    [["WORKS", K.fmt(st.works)], ["WORDS", K.fmt(st.words)], [K.lx("VISITS"), K.fmt(st.visits)], ["FANDOMS", K.fmt(st.fandoms.length)]],
     st.year === "all" ? "A reading history in one work" : `A ${st.year} in one work`, "Reader type: " + st.type.name.replace(/^The /, ""));
   S.cards.wsummary = (ctx, st, o, k) => omnibus(ctx, st, o, k, sumRows(st),
     [["WORKS", K.fmt(st.works)], ["WORDS", K.fmt(st.words)], [st.year === "all" ? "HITS" : "HITS, ALL-TIME", K.fmt(st.hits)], [st.year === "all" ? "KUDOS" : "KUDOS, ALL-TIME", K.fmt(st.kudos)]],

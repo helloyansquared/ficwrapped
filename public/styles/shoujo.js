@@ -281,7 +281,7 @@
     const bx = o.right ? x - w : x; nbox(ctx, bx, y, w, h); ctx.font = narr(s); say(ctx, str, bx + 32, y + h / 2 + s * 0.34, { halo: false });
     return { x: bx, y, w, h };
   }
-  const NOTE_MONTHS = st => String(st.year) === "2026" ? "AO3 was offline 29 Oct to 15 Nov 2026, so those days are blank for everyone. Rereads count in the month you last opened them." : "AO3 only remembers the last time you opened each fic, so rereads count in the month you last visited.";
+  const NOTE_MONTHS = st => String(st.year) === "2026" ? K.lx("AO3 was offline 29 Oct to 15 Nov 2026, so those days are blank for everyone. Rereads count in the month you last opened them.") : K.lx("AO3 only remembers the last time you opened each fic, so rereads count in the month you last visited.");
   function note(ctx, str, y, dark) { ctx.save(); ctx.font = data(28); const ls = K.lines(ctx, str, W - 2 * M, 2); ls.forEach((l, i) => say(ctx, l, W / 2, y + i * 38, { align: "center", col: dark ? PAPER : INK, halo: false })); ctx.restore(); }
   // a big number in Fraunces; a "≈" or "<" in front comes out smaller in the narration face
   function bigNum(ctx, str, x, y, size, maxW, o) {
@@ -344,7 +344,7 @@
     sparkle(ctx, cx + 300, cy - 92, 46, { fill: ROSE }); sparkle(ctx, cx + 352, cy - 30, 18);
     [[300, 1330, 16, 0.4, 1], [520, 1300, 12, -0.6, 0], [700, 1350, 14, 1.2, 1], [400, 1380, 10, 2.2, 0]].forEach(([x, y, s, a, p]) => petal(ctx, x, y, s, a, { fill: p ? ROSE : PAPER }));
     const line = writer ? `${plural(st.works, "work")} ${st.year === "all" ? "posted" : "posted or updated"}, ${K.fmt(st.words)} words written.`
-      : `${K.fmt(st.works)} fics, ${K.fmt(st.words)} words, and one very full History page.`;
+      : `${K.fmt(st.works)} fics, ${K.fmt(st.words)} words, and one very full ${K.lx("History")} page.`;
     ctx.font = narr(48); const ls = K.lines(ctx, line, W - 2 * M - 100, 3), bh = 70 + ls.length * 60, by = 1420;
     nbox(ctx, M, by, W - 2 * M, bh);
     ls.forEach((l, i) => say(ctx, l, W / 2, by + 78 + i * 60, { align: "center", halo: false }));
@@ -384,9 +384,9 @@
     return C.paper;
   }
   function numbers(ctx, st, o, k) {
-    return tally(ctx, k, "You opened", K.fmt(st.works), st.works === 1 ? "fic" : "different fics",
-      [[K.fmt(st.words), "words, give or take"], [st.novels >= 1 ? `≈ ${st.novels}` : "< 1", st.novels === 1 ? "novel's worth" : "novels' worth"], [K.fmt(st.hours), st.hours === 1 ? "hour of reading" : "hours of reading"], [K.fmt(st.visits), "visits in total"]],
-      "Words count every fic you opened, finished or not. Reading time assumes 250 words a minute.");
+    return tally(ctx, k, K.lx("You opened"), K.fmt(st.works), st.works === 1 ? "fic" : "different fics",
+      [[K.fmt(st.words), "words, give or take"], [st.novels >= 1 ? `≈ ${st.novels}` : "< 1", st.novels === 1 ? "novel's worth" : "novels' worth"], [K.fmt(st.hours), st.hours === 1 ? "hour of reading" : "hours of reading"], [K.fmt(st.visits), K.lx("visits in total")]],
+      K.lx("Words count every fic you opened, finished or not. Reading time assumes 250 words a minute."));
   }
   function wwords(ctx, st, o, k) {
     const all = st.year === "all";
@@ -677,7 +677,7 @@
     fitF(ctx, nm, w - 140, 96, dispI, 30); say(ctx, nm, W / 2, dv + 116, { align: "center", halo: false });
     ctx.font = narr(36); say(ctx, (writer ? "Writer type: " : "Reader type: ") + st.type.name.replace(/^The /, ""), W / 2, dv + 178, { align: "center", halo: false, maxW: w - 120 });
     const stats = writer ? [["Works", K.fmt(st.works)], ["Words", K.fmt(st.words)], [all ? "Hits" : "Hits, all-time", K.fmt(st.hits)], [all ? "Kudos" : "Kudos, all-time", K.fmt(st.kudos)]]
-      : [["Works", K.fmt(st.works)], ["Words", K.fmt(st.words)], ["Visits", K.fmt(st.visits)], ["Fandoms", K.fmt(st.fandoms.length)]];
+      : [["Works", K.fmt(st.works)], ["Words", K.fmt(st.words)], [K.lx("Visits"), K.fmt(st.visits)], ["Fandoms", K.fmt(st.fandoms.length)]];
     const bw = (w - 120 - 3 * 18) / 4;
     stats.forEach(([a, b], i) => {
       const bx = x + 60 + i * (bw + 18), by = dv + 236;

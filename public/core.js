@@ -81,6 +81,35 @@
     return { items, next, last, loggedIn: !!greet || !!doc.querySelector("li.reading") };
   }
 
+  // ── Bookmarks: /users/NAME/bookmarks. Each <li class="bookmark blurb"> carries the same work blurb as a History
+  // entry, plus the date it was bookmarked (in the bookmarker's module, not the work header, which has the work's
+  // own update date). Only works count: series and external works have no work page to read tags from.
+  // lv holds the bookmark date, so the year filter and the months card use it; v is always 1.
+  function parseBookmarkLi(li) {
+    const head = li.querySelector(".header h4.heading");
+    const isWork = /(^|\s)work-\d+(\s|$)/.test(li.className || "") || !!(head && head.querySelector('a[href*="/works/"]'));
+    if (!isWork) return null;
+    const bdEl = li.querySelector(".user.module p.datetime, div.user p.datetime");
+    const bd = parseDate(bdEl ? bdEl.textContent : "");
+    const deleted = !head || !head.querySelector('a[href*="/works/"]');
+    if (deleted) return { del: 1, lv: bd, v: 1, mfl: 0, bm: 1 };
+    const it = parseLi(li);
+    if (!it.id) { const m = /(?:^|\s)work-(\d+)/.exec(li.className || ""); if (m) it.id = Number(m[1]); }
+    it.lv = bd; it.v = 1; it.mfl = 0; it.up = 0; it.own = 0; it.bm = 1;
+    return it;
+  }
+  function parseBookmarksDoc(doc) {
+    const items = Array.from(doc.querySelectorAll("li.bookmark.blurb")).map(parseBookmarkLi).filter(Boolean);
+    const all = doc.querySelectorAll("li.bookmark.blurb").length;
+    const pag = doc.querySelector("ol.pagination, .pagination");
+    let last = 1;
+    if (pag) Array.from(pag.querySelectorAll("a, span, em")).forEach(a => { const n = parseInt(clean(a.textContent), 10); if (n > last) last = n; });
+    const next = !!(pag && (pag.querySelector('a[rel="next"]') || Array.from(pag.querySelectorAll("li.next a")).length));
+    // dates of every bookmark on the page, series included, so the collector can stop at the start of the year
+    const dates = Array.from(doc.querySelectorAll("li.bookmark.blurb")).map(li => { const e = li.querySelector(".user.module p.datetime, div.user p.datetime"); return parseDate(e ? e.textContent : ""); });
+    return { items, next, last, all, dates };
+  }
+
   // Which page did AO3 answer with? The collector asks for History, works-list and Statistics pages, but AO3 can
   // answer 200 with its login page (the session ended), an error or maintenance page, or a bare "Retry later".
   // Decided from the parsed elements the parsers above and below read, never from how the HTML is written or from
@@ -88,11 +117,13 @@
   // Returns "history" | "works" | "stats" | "login" | "limited" | "unknown".
   function pageKind(doc) {
     if (doc.querySelector("li.reading")) return "history";
+    if (doc.querySelector("li.bookmark.blurb")) return "bookmarks";
     if (doc.querySelector("dl.statistics, ul.statistics.index")) return "stats";
     if (doc.querySelector("li.work.blurb, li.blurb[id^='work_']")) return "works";
     if (!doc.querySelector('#greeting a[href^="/users/"]') && doc.querySelector("#new_user, #loginform, #login")) return "login";
     if (doc.querySelector("#main.readings-index, ol.reading.index")) return "history"; // a History page with nothing on it
     if (doc.querySelector("#main.works-index")) return "works"; // a works list with nothing on it
+    if (doc.querySelector("#main.bookmarks-index")) return "bookmarks"; // a bookmarks list with nothing on it
     if (/Retry later/i.test((doc.body && doc.body.textContent) || "")) return "limited";
     return "unknown";
   }
@@ -202,13 +233,15 @@
   }
 
   // year: a number (e.g. 2026) or "all"
-  function computeStats(allItems, year) {
+  // opts.src "bookmarks": the dates are bookmark dates and every work counts once, so there is no most-visited work.
+  function computeStats(allItems, year, opts) {
+    const src = opts && opts.src === "bookmarks" ? "bookmarks" : "history";
     const inYear = it => year === "all" || (it.lv && it.lv.slice(0, 4) === String(year));
     const items = allItems.filter(it => !it.del && inYear(it));
     const deleted = allItems.filter(it => it.del && inYear(it)).length;
     const works = items.length;
     const words = items.reduce((s, it) => s + (it.w || 0), 0);
-    const visits = items.reduce((s, it) => s + (it.v || 1), 0);
+    const visitsSum = items.reduce((s, it) => s + (it.v || 1), 0);
     const fandoms = countFandoms(items.map(it => it.f));
     const ships = count(items.flatMap(it => it.r || []).filter(r => !/^(Gen|No Relationship|Other Relationship.*|Background Relationships?)$/i.test(r)));
     const chars = count(items.flatMap(it => it.c || []).filter(c => !/^(Original Characters?|Original Female Character\(s\)|Original Male Character\(s\)|Reader|You|Other Character Tags to Be Added)$/i.test(c)));
@@ -216,14 +249,16 @@
     const ratings = ["General Audiences", "Teen And Up Audiences", "Mature", "Explicit", "Not Rated"].map(name => ({ name, n: items.filter(it => it.rt === name).length }));
     const cats = count(items.flatMap(it => it.cat || []));
     const authors = count(items.flatMap(it => it.a || []).filter(a => !/^(Anonymous|orphan_account|Unknown)$/i.test(a)));
+    // Bookmarks Edition: every work counts once, so the "visits" slot on the cards shows how many different authors you saved
+    const visits = src === "bookmarks" ? authors.length : visitsSum;
     const months = Array.from({ length: 12 }, (_, i) => items.filter(it => it.lv && +it.lv.slice(5, 7) === i + 1).length);
-    const reread = items.slice().sort((a, b) => (b.v || 1) - (a.v || 1) || (b.w || 0) - (a.w || 0))[0] || null;
+    const reread = src === "bookmarks" ? null : items.slice().sort((a, b) => (b.v || 1) - (a.v || 1) || (b.w || 0) - (a.w || 0))[0] || null;
     const longest = items.slice().sort((a, b) => (b.w || 0) - (a.w || 0))[0] || null;
     const wips = items.filter(it => !it.done).length;
     const oneshots = items.filter(it => it.cht === 1).length;
     const mfl = allItems.filter(it => it.mfl && !it.del).length;
     const st = {
-      year, works, words, visits, deleted, fandoms, ships, chars, tags, ratings, cats, authors, months,
+      src, year, works, words, visits, deleted, fandoms, ships, chars, tags, ratings, cats, authors, months,
       reread, longest, wips, oneshots, mfl,
       avgWords: works ? Math.round(words / works) : 0,
       wipShare: works ? wips / works : 0,
@@ -237,12 +272,13 @@
   }
 
   // CSV of the reading history (Supporter Pack)
-  function toCSV(items) {
-    const cols = [["Last visited", it => it.lv], ["Visits", it => it.v], ["Title", it => it.del ? "(Deleted work)" : it.t], ["Authors", it => (it.a || []).join(", ")],
+  function toCSV(items, src) {
+    const bm = src === "bookmarks";
+    const cols = [[bm ? "Bookmarked" : "Last visited", it => it.lv], ...(bm ? [] : [["Visits", it => it.v]]), ["Title", it => it.del ? "(Deleted work)" : it.t], ["Authors", it => (it.a || []).join(", ")],
       ["Fandoms", it => (it.f || []).join(", ")], ["Rating", it => it.rt], ["Categories", it => (it.cat || []).join(", ")], ["Warnings", it => (it.wa || []).join(", ")],
       ["Relationships", it => (it.r || []).join(", ")], ["Characters", it => (it.c || []).join(", ")], ["Additional tags", it => (it.g || []).join(", ")],
       ["Words", it => it.w], ["Chapters", it => it.del ? "" : `${it.chp || ""}/${it.cht || "?"}`], ["Complete", it => it.del ? "" : (it.done ? "yes" : "no")],
-      ["Kudos", it => it.k], ["Hits", it => it.h], ["Language", it => it.lang], ["Marked for later", it => it.mfl ? "yes" : ""], ["Update available", it => it.up ? "yes" : ""],
+      ["Kudos", it => it.k], ["Hits", it => it.h], ["Language", it => it.lang], ...(bm ? [] : [["Marked for later", it => it.mfl ? "yes" : ""], ["Update available", it => it.up ? "yes" : ""]]),
       ["Link", it => it.id ? `https://archiveofourown.org/works/${it.id}` : ""]];
     const q = v => { v = v == null ? "" : String(v); if (/^[=+\-@\t\r]/.test(v)) v = "'" + v; return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
     return "﻿" + [cols.map(c => c[0]).join(","), ...items.map(it => cols.map(c => q(c[1](it))).join(","))].join("\r\n") + "\r\n";
@@ -368,14 +404,14 @@
 
   // The caption that goes with a shared card: one line with the site's address, then suggested tags on the next line.
   // caption(2026) -> "my ao3 wrapped 2026 ✦ made with ficwrapped.yansquared.com (no password)\n#ao3 wrapped #ao3 wrapped 2026"
-  function caption(year, writer, site) {
+  function caption(year, writer, site, src) {
     const host = String(site || "ficwrapped.yansquared.com").replace(/^https?:\/\//, "").replace(/\/+$/, "");
     const all = year === "all" || !year;
-    const what = (all ? "my all-time ao3 wrapped" : `my ao3 wrapped ${year}`) + (writer ? ": writer's edition" : "");
+    const what = (all ? "my all-time ao3 wrapped" : `my ao3 wrapped ${year}`) + (writer ? ": writer's edition" : src === "bookmarks" ? ": bookmarks edition" : "");
     const tags = ["#ao3 wrapped"].concat(all ? [] : [`#ao3 wrapped ${year}`], writer ? ["#ao3 writer's edition"] : []);
     return `${what} ✦ made with ${host} (no password)\n${tags.join(" ")}`;
   }
 
-  return { parseDate, parseViewed, parseLi, parseReadingsDoc, pageKind, parseText, merge, computeStats, personality, toCSV, validItems, shortFandom, clean, num,
+  return { parseDate, parseViewed, parseLi, parseReadingsDoc, parseBookmarkLi, parseBookmarksDoc, pageKind, parseText, merge, computeStats, personality, toCSV, validItems, shortFandom, clean, num,
     parseStatsDoc, parseWorksDoc, computeWriterStats, writerType, validWriter, caption };
 });

@@ -529,7 +529,7 @@
     ctx.fillStyle = CREAM; const nm = o.user ? `${o.user}'s` : "Your"; sz(ctx, nm, W - 2 * M, 66, fr6, 30); ctx.fillText(nm, W / 2, 352);
     [[70, 760, 13], [104, 1030, 10], [620, 1120, 12], [380, 1180, 9], [860, 1000, 11]].forEach(([x, y, s]) => firefly(ctx, x, y, s * 2.2, 0.9));
     // the sentence on a sign below the bank
-    ctx.font = itl(44); const line = writer ? `${plural(st.works, "work")} ${st.year === "all" ? "posted" : "posted or updated"}, ${K.fmt(st.words)} words written.` : `${plural(st.works, "fic")}, ${K.fmt(st.words)} words, and one very full History page.`;
+    ctx.font = itl(44); const line = writer ? `${plural(st.works, "work")} ${st.year === "all" ? "posted" : "posted or updated"}, ${K.fmt(st.words)} words written.` : `${plural(st.works, "fic")}, ${K.fmt(st.words)} words, and one very full ${K.lx("History")} page.`;
     const ls = K.lines(ctx, line, 700, 3), bh = 60 + ls.length * 56, by = Math.min(1550, 1730 - bh);
     [W / 2 - 300, W / 2 + 300].forEach(px => post(ctx, px, by + bh - 20, GROUND + 18, 22));
     board(ctx, W / 2 - 390, by, 780, bh, { seed: "cover-sign" });
@@ -567,10 +567,10 @@
     ctx.textAlign = "left";
   }
   function numbers(ctx, st, o, k) {
-    signpost(ctx, k, "You opened", K.fmt(st.works), st.works === 1 ? "fic" : "different fics",
+    signpost(ctx, k, K.lx("You opened"), K.fmt(st.works), st.works === 1 ? "fic" : "different fics",
       [[K.fmt(st.words), "words, give or take"], [st.novels >= 1 ? `≈ ${st.novels}` : "< 1", st.novels === 1 ? "novel's worth" : "novels' worth"],
-        [K.fmt(st.hours), st.hours === 1 ? "hour of reading" : "hours of reading"], [K.fmt(st.visits), "visits in total"]],
-      "Words count every fic you opened, finished or not. Reading time assumes 250 words a minute.");
+        [K.fmt(st.hours), st.hours === 1 ? "hour of reading" : "hours of reading"], [K.fmt(st.visits), K.lx("visits in total")]],
+      K.lx("Words count every fic you opened, finished or not. Reading time assumes 250 words a minute."));
     return C.ink;
   }
   function wwords(ctx, st, o, k) {
@@ -731,10 +731,10 @@
   function months(ctx, st, o, k) {
     const ms = st.months && st.months.length === 12 ? st.months : Array(12).fill(0), max = Math.max(0, ...ms), b = max > 0 ? ms.indexOf(max) : -1, all = st.year === "all";
     heading(ctx, all ? "Month by month" : "Your reading year", 330, k, true);
-    const sub = b < 0 ? "No visit dates to sort by month." : `${all ? "Across the years, " : ""}${K.MONTHS_LONG[b]} was your biggest month, with ${plural(ms[b], "fic")}.`;
+    const sub = b < 0 ? K.lx("No visit dates to sort by month.") : `${all ? "Across the years, " : ""}${K.MONTHS_LONG[b]} was your biggest month, with ${plural(ms[b], "fic")}.`;
     ctx.fillStyle = CREAM; const fl = fitBlock(ctx, sub, W - 2 * M, 2, 100, 40, itl, 30, 1.2);
     fl.ls.forEach((l, i) => ctx.fillText(l, M, 408 + i * fl.lh));
-    note(ctx, String(st.year) === "2026" ? "AO3 was offline 29 Oct to 15 Nov 2026, so those days are blank for everyone. Rereads count in the month you last opened them." : "AO3 only remembers the last time you opened each fic, so rereads count in the month you last visited.", 408 + (fl.ls.length - 1) * fl.lh + 52, 3);
+    note(ctx, String(st.year) === "2026" ? K.lx("AO3 was offline 29 Oct to 15 Nov 2026, so those days are blank for everyone. Rereads count in the month you last opened them.") : K.lx("AO3 only remembers the last time you opened each fic, so rereads count in the month you last visited."), 408 + (fl.ls.length - 1) * fl.lh + 52, 3);
     const cx = W / 2, cy = 1236, rx = 392, ry = 326;
     // the ring of lusher grass the toadstools grow on, and the glow where the fairies dance
     glowAt(ctx, cx, cy + 10, rx * 0.95, ry * 0.85, 0.42);
@@ -914,7 +914,7 @@
     ctx.fillStyle = CREAM; nm.ls.forEach((l, i) => ctx.fillText(l, L, y + i * nm.lh)); y += (nm.ls.length - 1) * nm.lh + 56;
     ctx.font = itl(36); ctx.fillStyle = SOFT; ctx.fillText(K.lines(ctx, `${writer ? "Writer" : "Reader"} type: ${st.type.name.replace(/^The /, "")}`, R - L, 1)[0], L, y); y += 96;
     const stats = writer ? [["Works", K.fmt(st.works)], ["Words", K.fmt(st.words)], [all ? "Hits" : "Hits, all-time", K.fmt(st.hits)], [all ? "Kudos" : "Kudos, all-time", K.fmt(st.kudos)]]
-      : [["Works", K.fmt(st.works)], ["Words", K.fmt(st.words)], ["Visits", K.fmt(st.visits)], ["Fandoms", K.fmt(st.fandoms.length)]];
+      : [["Works", K.fmt(st.works)], ["Words", K.fmt(st.words)], [K.lx("Visits"), K.fmt(st.visits)], ["Fandoms", K.fmt(st.fandoms.length)]];
     const colW = (R - L) / 2, rowH = Math.min(120, (by + bh - 40 - y) / 2);
     stats.forEach(([key, v], i) => { const x = L + (i % 2) * colW, yy = y + Math.floor(i / 2) * rowH; ctx.fillStyle = GLOW; ctx.font = br(28, 600); ctx.fillText(key + ":", x, yy); ctx.fillStyle = CREAM; sz(ctx, v, colW - 24, 56, z => fr(z), 30); ctx.fillText(v, x, yy + 60); });
     return C.violet;

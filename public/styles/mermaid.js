@@ -290,7 +290,7 @@
     return y + (ls.length - 1) * lh + 72;
   }
   // a small note at the foot, in the calm deep water
-  const NOTE_MONTHS = st => String(st.year) === "2026" ? "AO3 was offline 29 Oct to 15 Nov 2026, so those days are blank for everyone. Rereads count in the month you last opened them." : "AO3 only remembers the last time you opened each fic, so rereads count in the month you last visited.";
+  const NOTE_MONTHS = st => String(st.year) === "2026" ? K.lx("AO3 was offline 29 Oct to 15 Nov 2026, so those days are blank for everyone. Rereads count in the month you last opened them.") : K.lx("AO3 only remembers the last time you opened each fic, so rereads count in the month you last visited.");
   function note(ctx, str, y) { ctx.save(); ctx.fillStyle = CREAM; ctx.font = body(28); ctx.textAlign = "center"; sayLines(ctx, str, W / 2, y || 1668, W - 2 * M, 38, 2, 6); ctx.restore(); }
   // a subtitle under a card title: one line if it fits down to 38 px, otherwise two at 44
   function sub(ctx, str, y) {
@@ -315,7 +315,7 @@
     ctx.fillStyle = DEEP; fitF(ctx, yr, fanWidth(R, half, 420) - 70, 250, disp, 120); ctx.fillText(yr, cx, 950);
     ctx.fillStyle = DEEP2; fitF(ctx, writer ? "on AO3, written." : "on AO3, wrapped.", fanWidth(R, half, 175) - 50, 52, ital, 30); ctx.fillText(writer ? "on AO3, written." : "on AO3, wrapped.", cx, 1034);
     const line = writer ? `${plural(st.works, "work")} ${st.year === "all" ? "posted" : "posted or updated"}, ${K.fmt(st.words)} words written.`
-      : `${K.fmt(st.works)} fics, ${K.fmt(st.words)} words, and one very full History page.`;
+      : `${K.fmt(st.works)} fics, ${K.fmt(st.words)} words, and one very full ${K.lx("History")} page.`;
     ctx.font = ital(46); const tl = K.lines(ctx, line, W - 2 * M - 120, 3), ph = 64 + tl.length * 58;
     seaGlass(ctx, M + 10, 1290, W - 2 * M - 20, ph, FOAM, { round: 60 });
     ctx.fillStyle = DEEP; tl.forEach((l, i) => ctx.fillText(l, cx, 1290 + 72 + i * 58));
@@ -425,9 +425,9 @@
     return C.ink;
   }
   function numbers(ctx, st, o, k) {
-    return tally(ctx, k, "You opened", K.fmt(st.works), st.works === 1 ? "fic" : "different fics",
-      [[K.fmt(st.words), "words, give or take"], [st.novels >= 1 ? `≈ ${st.novels}` : "< 1", st.novels === 1 ? "novel's worth" : "novels' worth"], [K.fmt(st.hours), st.hours === 1 ? "hour of reading" : "hours of reading"], [K.fmt(st.visits), "visits in total"]],
-      "Words count every fic you opened, finished or not. Reading time assumes 250 words a minute.");
+    return tally(ctx, k, K.lx("You opened"), K.fmt(st.works), st.works === 1 ? "fic" : "different fics",
+      [[K.fmt(st.words), "words, give or take"], [st.novels >= 1 ? `≈ ${st.novels}` : "< 1", st.novels === 1 ? "novel's worth" : "novels' worth"], [K.fmt(st.hours), st.hours === 1 ? "hour of reading" : "hours of reading"], [K.fmt(st.visits), K.lx("visits in total")]],
+      K.lx("Words count every fic you opened, finished or not. Reading time assumes 250 words a minute."));
   }
   function wwords(ctx, st, o, k) {
     const all = st.year === "all";
@@ -698,7 +698,7 @@
     ctx.fillStyle = DEEP2; ctx.font = ital(38); ctx.fillText((writer ? "Writer type: " : "Reader type: ") + st.type.name.replace(/^The /, ""), W / 2, dv + 180, w - 110);
     ctx.restore();
     const stats = writer ? [["Works", K.fmt(st.works)], ["Words", K.fmt(st.words)], [all ? "Hits" : "Hits, all-time", K.fmt(st.hits)], [all ? "Kudos" : "Kudos, all-time", K.fmt(st.kudos)]]
-      : [["Works", K.fmt(st.works)], ["Words", K.fmt(st.words)], ["Visits", K.fmt(st.visits)], ["Fandoms", K.fmt(st.fandoms.length)]];
+      : [["Works", K.fmt(st.works)], ["Words", K.fmt(st.words)], [K.lx("Visits"), K.fmt(st.visits)], ["Fandoms", K.fmt(st.fandoms.length)]];
     stats.forEach(([a, b], i) => {
       const sx = L + (i % 2) * ((R - L) / 2), sy = dv + 262 + Math.floor(i / 2) * 120;
       scallop(ctx, sx + 30, sy + 4, 34, { n: 7, col: MONTH_SH[i], shadow: false });

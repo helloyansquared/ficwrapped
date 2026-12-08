@@ -372,7 +372,7 @@
     ctx.fillText(yr, cx, base);
     ctx.font = fr(70, 600); ctx.fillText(writer ? "on AO3, written." : "on AO3, wrapped.", cx, base + 118);
     ctx.font = fr(44, 400);
-    const line = writer ? `${K.plural(st.works, "work")} ${st.year === "all" ? "posted" : "posted or updated"}, ${K.fmt(st.words)} words written.` : `${plural(st.works, "fic")}, ${K.fmt(st.words)} words, and one very full History page.`;
+    const line = writer ? `${K.plural(st.works, "work")} ${st.year === "all" ? "posted" : "posted or updated"}, ${K.fmt(st.words)} words written.` : `${plural(st.works, "fic")}, ${K.fmt(st.words)} words, and one very full ${K.lx("History")} page.`;
     K.lines(ctx, line, W - 2 * M - 40, 3).forEach((l, i) => ctx.fillText(l, cx, base + 206 + i * 58));
     ctx.textAlign = "left";
     // the year is the warmest seat in the café
@@ -666,9 +666,9 @@
     return C.ink;
   }
   function numbers(ctx, st, o, k) {
-    return menu(ctx, st, k, "You opened", K.fmt(st.works), st.works === 1 ? "fic" : "different fics",
-      [[K.fmt(st.words), "words, give or take"], [st.novels >= 1 ? `≈ ${st.novels}` : "< 1", st.novels === 1 ? "novel's worth" : "novels' worth"], [K.fmt(st.hours), st.hours === 1 ? "hour of reading" : "hours of reading"], [K.fmt(st.visits), "visits in total"]],
-      "Words count every fic you opened, finished or not. Reading time assumes 250 words a minute.");
+    return menu(ctx, st, k, K.lx("You opened"), K.fmt(st.works), st.works === 1 ? "fic" : "different fics",
+      [[K.fmt(st.words), "words, give or take"], [st.novels >= 1 ? `≈ ${st.novels}` : "< 1", st.novels === 1 ? "novel's worth" : "novels' worth"], [K.fmt(st.hours), st.hours === 1 ? "hour of reading" : "hours of reading"], [K.fmt(st.visits), K.lx("visits in total")]],
+      K.lx("Words count every fic you opened, finished or not. Reading time assumes 250 words a minute."));
   }
   function wwords(ctx, st, o, k) {
     const all = st.year === "all";
@@ -751,11 +751,11 @@
   function months(ctx, st, o, k) {
     const ms = st.months && st.months.length === 12 ? st.months : Array(12).fill(0), max = Math.max(0, ...ms), b = max > 0 ? ms.indexOf(max) : -1, all = st.year === "all";
     ctx.fillStyle = ESP; heading(ctx, all ? "Month by month" : "Your reading year", 330, k, true);
-    const sub = b < 0 ? "No visit dates to sort by month." : `${all ? "Across the years, " : ""}${K.MONTHS_LONG[b]} was your biggest month, with ${plural(ms[b], "fic")}.`;
+    const sub = b < 0 ? K.lx("No visit dates to sort by month.") : `${all ? "Across the years, " : ""}${K.MONTHS_LONG[b]} was your biggest month, with ${plural(ms[b], "fic")}.`;
     let fl = fitLines(ctx, sub, W - 2 * M, 1, 40, 400, 34);
     if (wraps(ctx, sub, W - 2 * M).n > 1) fl = fitLines(ctx, sub, W - 2 * M, 2, 40, 400, 30);
     fl.ls.forEach((l, i) => ctx.fillText(l, M, 404 + i * Math.round(fl.s * 1.2)));
-    note(ctx, String(st.year) === "2026" ? "AO3 was offline 29 Oct to 15 Nov 2026, so those days are blank for everyone. Rereads count in the month you last opened them." : "AO3 only remembers the last time you opened each fic, so rereads count in the month you last visited.", ESP, 404 + (fl.ls.length - 1) * Math.round(fl.s * 1.2) + 50);
+    note(ctx, String(st.year) === "2026" ? K.lx("AO3 was offline 29 Oct to 15 Nov 2026, so those days are blank for everyone. Rereads count in the month you last opened them.") : K.lx("AO3 only remembers the last time you opened each fic, so rereads count in the month you last visited."), ESP, 404 + (fl.ls.length - 1) * Math.round(fl.s * 1.2) + 50);
 
     // the tree: posts, the hammock's back, cubbies, platforms, a toy on a string
     sisal(ctx, TL, 830, 1690, TW); sisal(ctx, TR, 800, 1690, TW);
@@ -948,7 +948,7 @@
     const nm = `${o.user ? o.user + "'s" : "My"} ${st.year === "all" ? "AO3" : st.year}`; sz(ctx, nm, R - L, 66, 700, 34); ctx.fillText(nm, L, y + h - 120, R - L);
     ctx.font = fr(36, 500); ctx.fillText((writer ? "Writer type: " : "Reader type: ") + st.type.name.replace(/^The /, ""), L, y + h - 58, R - L);
     const stats = writer ? [["Works", K.fmt(st.works)], ["Words", K.fmt(st.words)], [st.year === "all" ? "Hits" : "Hits, all-time", K.fmt(st.hits)], [st.year === "all" ? "Kudos" : "Kudos, all-time", K.fmt(st.kudos)]]
-      : [["Works", K.fmt(st.works)], ["Words", K.fmt(st.words)], ["Visits", K.fmt(st.visits)], ["Fandoms", K.fmt(st.fandoms.length)]];
+      : [["Works", K.fmt(st.works)], ["Words", K.fmt(st.words)], [K.lx("Visits"), K.fmt(st.visits)], ["Fandoms", K.fmt(st.fandoms.length)]];
     const gw = w / 4, gy = y + h + 80;
     stats.forEach(([a, v], i) => {
       const gx = x + i * gw + gw / 2; ctx.textAlign = "center";

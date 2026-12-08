@@ -245,11 +245,11 @@
       },
       numbers(ctx, st) {
         const cx = W / 2; ctx.textAlign = "center";
-        ctx.fillStyle = CREAM; ctx.font = `italic 56px Literata, Georgia, serif`; ctx.fillText("You opened", cx, 360);
+        ctx.fillStyle = CREAM; ctx.font = `italic 56px Literata, Georgia, serif`; ctx.fillText(K.lx("You opened"), cx, 360);
         const big = knitText(ctx, K.fmt(st.works), cx, 420, 40, GOLD);
         ctx.fillStyle = CREAM; ctx.font = `700 64px ${SERIF}`; ctx.fillText(st.works === 1 ? "fic" : "different fics", cx, big.bottom + 100);
         // four sewn-on patches
-        const rows = [[K.fmt(st.words), "words, give or take"], [st.novels >= 1 ? `≈ ${st.novels}` : "< 1", st.novels === 1 ? "novel's worth" : "novels' worth"], [K.fmt(st.hours), st.hours === 1 ? "hour of reading" : "hours of reading"], [K.fmt(st.visits), "visits in total"]];
+        const rows = [[K.fmt(st.words), "words, give or take"], [st.novels >= 1 ? `≈ ${st.novels}` : "< 1", st.novels === 1 ? "novel's worth" : "novels' worth"], [K.fmt(st.hours), st.hours === 1 ? "hour of reading" : "hours of reading"], [K.fmt(st.visits), K.lx("visits in total")]];
         const PATCH = [C.paper, C.coral, C.mint, C.sun], gw = (W - 2 * M - 30) / 2, gh = 250, gy = Math.max(big.bottom + 160, 900);
         rows.forEach(([a, b], i) => {
           const x = M + (i % 2) * (gw + 30), y = gy + Math.floor(i / 2) * (gh + 30);
@@ -258,7 +258,7 @@
           ctx.font = `500 34px ${BODY}`; ctx.fillText(b, x + gw / 2, y + 188, gw - 60);
         });
         ctx.textAlign = "left";
-        ctx.fillStyle = CREAM; ctx.globalAlpha = 0.8; ctx.font = `30px ${BODY}`; K.text(ctx, "Words count every fic you opened, finished or not. Reading time assumes 250 words a minute.", M, 1640, W - 2 * M, 40, 2); ctx.globalAlpha = 1;
+        ctx.fillStyle = CREAM; ctx.globalAlpha = 0.8; ctx.font = `30px ${BODY}`; K.text(ctx, K.lx("Words count every fic you opened, finished or not. Reading time assumes 250 words a minute."), M, 1640, W - 2 * M, 40, 2); ctx.globalAlpha = 1;
         return C.ink;
       },
       months(ctx, st) {
@@ -314,7 +314,7 @@
           });
         });
         ctx.fillStyle = PINE; ctx.globalAlpha = 0.8; ctx.font = `30px ${BODY}`;
-        K.text(ctx, String(st.year) === "2026" ? "AO3 was offline 29 Oct to 15 Nov 2026, so those days are blank for everyone. Rereads count in the month you last opened them." : "AO3 only remembers the last time you opened each fic, so rereads count in the month you last visited.", M, 1640, W - 2 * M, 40, 3);
+        K.text(ctx, String(st.year) === "2026" ? K.lx("AO3 was offline 29 Oct to 15 Nov 2026, so those days are blank for everyone. Rereads count in the month you last opened them.") : K.lx("AO3 only remembers the last time you opened each fic, so rereads count in the month you last visited."), M, 1640, W - 2 * M, 40, 3);
         ctx.globalAlpha = 1;
         return C.paper;
       },
@@ -330,7 +330,7 @@
         const bottom = knitText(ctx, yr, cx, 760, 30, CREAM).bottom;
         ctx.fillStyle = CREAM; ctx.font = `700 92px ${SERIF}`; ctx.fillText(st.kind === "writer" ? "AO3, written" : "AO3, wrapped", cx, bottom + 150, W - 2 * M);
         ctx.font = `600 44px ${SERIF}`;
-        const line = st.kind === "writer" ? `${K.fmt(st.works)} works and ${K.fmt(st.words)} words, knitted into one year.` : `${K.fmt(st.works)} fics, ${K.fmt(st.words)} words, and one very full History page.`;
+        const line = st.kind === "writer" ? `${K.fmt(st.works)} works and ${K.fmt(st.words)} words, knitted into one year.` : `${K.fmt(st.works)} fics, ${K.fmt(st.words)} words, and one very full ${K.lx("History")} page.`;
         K.lines(ctx, line, 820, 3).forEach((l, i) => ctx.fillText(l, cx, bottom + 290 + i * 60));
         [[150, 1540], [930, 1520], [210, 330], [880, 300]].forEach(([x, y]) => knit(ctx, motifCells(MOTIF.flake, 0, 0), x - 4.5 * 10, y, 10, "rgba(251,243,228,0.55)"));
         [[cx - 190, 1500, 12], [cx, 1460, 16], [cx + 190, 1500, 12]].forEach(([x, y, z]) => knit(ctx, motifCells(MOTIF.tree, 0, 0), x - 5.5 * z, y, z, "#2f7a4f", true));
