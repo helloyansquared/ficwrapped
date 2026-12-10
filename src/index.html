@@ -173,6 +173,7 @@ code{font:15px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:v
 @media (max-width:560px){.pv-img{flex-basis:200px}}
 #wrapped.empty .stage,#wrapped.empty .ctrls,#wrapped.empty .pack,#wrapped.empty .themes,#wrapped.empty .more,#wrapped.writer .export{display:none}.writer-only{display:none}#wrapped.writer .writer-only{display:block}
 .wlist{margin-top:22px}.wlist label{display:flex;gap:10px;align-items:flex-start;margin:6px 0;font-size:15px;line-height:1.4}.wlist input{margin-top:4px}.wlist small{color:var(--soft)}
+.remind{margin:0 0 22px;padding:14px 16px;background:var(--paper);border:2px solid var(--ink);border-radius:14px}.remind h3{margin:0 0 6px}.remind p{margin:0;font-size:15px;line-height:1.45}.remind .keyrow{margin-top:10px}#remindMsg:empty{display:none}#remindMsg{margin-top:8px}#remindMsg.ok{color:#1f7a3f;font-weight:600}#remindMsg.err{color:#b3261e}
 .more{margin-top:26px;padding-top:18px;border-top:2px dashed rgba(29,27,54,.25)}.more h3{margin:0 0 12px;font-size:18px}.mt{display:flex;gap:14px;align-items:center;padding:12px 14px;margin:0 0 10px;background:var(--paper);border:2px solid var(--ink);border-radius:14px;color:var(--ink);text-decoration:none;font-size:15px;line-height:1.45}.mt:hover{background:var(--lilac)}.mt img{width:56px;height:56px;border-radius:12px;flex:none}.mt b{display:block;font-size:17px}
 .export{margin-top:22px}.export h3{margin:0 0 6px}.export p{margin:0 0 12px}.pro-tools{display:none;gap:10px;flex-wrap:wrap;margin-top:12px}.pro .pro-tools{display:flex}.pro .buy{display:none}.nudge{margin:10px 0 0;font-size:14px}
 .alt-text{font-size:15px;color:var(--soft)}
@@ -294,6 +295,12 @@ footer a{color:#fff}
         <div class="ctrls"><button class="btn plain" id="csv" type="button">History CSV</button><button class="btn plain" id="offline" type="button">Offline History page</button></div>
       </div>
       <div class="more" id="more">
+        <form class="remind" id="remind" novalidate>
+          <h3>Do it again next December?</h3>
+          <p>Leave your email and we'll send <b>one</b> email when AO3 Wrapped 2027 opens. Nothing else, ever; we delete the list after that email. <a href="/privacy/#reminder">How we keep it</a></p>
+          <div class="keyrow"><label class="sr" for="remindEmail">Your email</label><input type="email" id="remindEmail" name="email" placeholder="you@example.com" autocomplete="email" inputmode="email" maxlength="254" required><input type="text" name="website" class="sr" style="min-width:0;min-height:0;padding:0;border:0" tabindex="-1" autocomplete="off" aria-hidden="true"><button class="btn plain" id="remindGo" type="submit">Remind me</button></div>
+          <p id="remindMsg" role="status"></p>
+        </form>
         <h3>More free things from us</h3>
         <a class="mt" href="https://kanpai.yansquared.com/?utm_source=ficwrapped" target="_blank" rel="noopener"><img src="https://kanpai.yansquared.com/apple-touch-icon.png" alt="" width="56" height="56" loading="lazy"><span><b>Kanpai</b>Your 2026 on AniList, wrapped: hours watched, top shows, the voice actors you heard most, and a short video to post. Just your username, no login. Unofficial.</span></a>
         <a class="mt" href="https://yearbingo.yansquared.com/?utm_source=ficwrapped" target="_blank" rel="noopener"><img src="https://yearbingo.yansquared.com/apple-touch-icon.png" alt="" width="56" height="56" loading="lazy"><span><b>Year Bingo</b>Turn your 2027 goals into a bingo card for your lock screen: read more, finally finish that WIP, whatever yours are. Tick squares off all year.</span></a>
@@ -980,6 +987,21 @@ $("offline").onclick = () => {
   const html = `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${what}${DATA.user ? " of " + esc(DATA.user) : ""}</title><style>body{font:15px/1.5 system-ui,sans-serif;margin:20px;color:#1d1b36}input{font:inherit;padding:8px;width:min(500px,100%);margin:10px 0;border:2px solid #1d1b36;border-radius:8px}table{border-collapse:collapse;width:100%}td,th{border-bottom:1px solid #ddd;padding:6px 8px;text-align:left;vertical-align:top}th{background:#e9e4ff;position:sticky;top:0}a{color:#4b2fd6}</style></head><body><h1>${what}${DATA.user ? " of " + esc(DATA.user) : ""}</h1><p>${fmt(DATA.items.length)} entries, saved ${esc(DATA.at.slice(0, 10))} with FicWrapped. Search filters every column.</p><input id="q" type="search" placeholder="Search titles, authors, fandoms, ships" aria-label="Search"><table><thead><tr><th>${bmk ? "Bookmarked" : "Last visited"}</th><th>Title</th><th>Author</th><th>Fandoms</th><th>Relationships</th><th>Words</th>${bmk ? "" : "<th>Visits</th>"}</tr></thead><tbody id="b">${rows}</tbody></table><script>document.getElementById("q").oninput=function(){var q=this.value.toLowerCase();document.querySelectorAll("#b tr").forEach(function(r){r.style.display=r.textContent.toLowerCase().indexOf(q)>-1?"":"none"})}<\/script></body></html>`;
   download(new Blob([html], { type: "text/html" }), `ao3-${bmk ? "bookmarks" : "history"}-${DATA.user || "me"}.html`, false);
 };
+// "Do it again next December?": one email when the 2027 edition opens. The address goes only to /api/remind.
+$("remind").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const f = e.currentTarget, msg = $("remindMsg"), email = $("remindEmail").value.trim();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { msg.textContent = "That doesn't look like an email address."; msg.className = "err"; return; }
+  $("remindGo").disabled = true; msg.textContent = "Saving…"; msg.className = "";
+  try {
+    const r = await fetch("/api/remind", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ email, website: f.website.value, edition: DATA && DATA.kind === "writer" ? "writer" : "reader" }) });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok || !j.ok) throw new Error(j.error || "Couldn't save it just now. Please try again later.");
+    msg.textContent = "Done. See you next December!"; msg.className = "ok"; $("remindEmail").value = "";
+    if (window.Found && Found.step && !isSample()) Found.step("remind", DATA && DATA.kind === "writer" ? "writer" : "reader");
+  } catch (err) { msg.textContent = err.message; msg.className = "err"; }
+  $("remindGo").disabled = false;
+});
 // Left Right Story is a Christmas party game: drop its link after Boxing Day.
 { const lr = document.getElementById("moreLR"); if (lr && Date.now() > Date.UTC(2026, 11, 27)) lr.remove(); }
 // Two columns (wider than 860 px): "More free things from us" goes in the empty space under the card (after the Buy
