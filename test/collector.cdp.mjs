@@ -33,6 +33,7 @@ const AO3 = {
 // A long History: AO3 lists 340 pages, page 1 is 2026 and page 2 is all 2025, so one year stops at page 2.
 const BIG = { "1": historyPage(SAMPLE.slice(0, 3), { pageNo: 1, last: 340 }), "2": historyPage([SAMPLE[4]], { pageNo: 2, last: 340 }) };
 let big = null, slow = {};   // big: answer History from BIG; slow: delay (ms) before answering these paths
+const hits = [];             // every POST to /api/hit (found.js), with the tab (CDP session) that sent it
 // The FicWrapped home page, as served here, records each fw-data message it gets, before its own script runs.
 const RECORD = `window.__fwmsgs = []; addEventListener("message", function (e) { if (e.data && e.data.type === "fw-data") window.__fwmsgs.push({ n: e.data.payload.items.length, at: e.data.payload.at }); });`;
 const mime = f => ({ ".js": "application/javascript", ".html": "text/html", ".woff2": "font/woff2", ".svg": "image/svg+xml", ".png": "image/png", ".webp": "image/webp" })[path.extname(f)] || "text/plain";
@@ -55,6 +56,11 @@ async function answer(m) {
     else if (u.pathname === "/users/me/bookmarks") body = AO3.bookmarks[u.searchParams.get("page") || "1"];
     else if (u.pathname === "/users/me/readings") body = AO3.readings[u.searchParams.get("page") || "1"] || AO3.readings["2"];
     else status = 404;
+  } else if (u.hostname === "ficwrapped.yansquared.com" && u.pathname === "/api/hit" && m.params.request.method === "POST") {
+    const r = m.params.request;
+    const d = r.postData != null ? r.postData : (r.postDataEntries || []).map(e => Buffer.from(e.bytes || "", "base64").toString()).join("");
+    try { hits.push({ sid: m.sessionId, ...JSON.parse(d) }); } catch { hits.push({ sid: m.sessionId, t: "?unparsed", raw: d }); }
+    return send("Fetch.fulfillRequest", { requestId: m.params.requestId, responseCode: 204, responseHeaders: [] }, m.sessionId);
   } else if (u.hostname === "ficwrapped.yansquared.com") {
     let f = path.join(PUB, decodeURIComponent(u.pathname)); if (u.pathname.endsWith("/")) f = path.join(f, "index.html");
     if (fs.existsSync(f) && f.startsWith(PUB)) { body = fs.readFileSync(f); ct = mime(f); status = 200; }
@@ -134,6 +140,7 @@ async function main() {
   t = await until(/^Done:/m, 15000);
   assert.match(t, /Done: 3 fics in 2026/);
   const before = sessions.length;
+  hits.length = 0;
   await ev(`${R}.getElementById('open').click()`, true);
   for (let i = 0; i < 40 && sessions.length === before; i++) await sleep(250);
   const s1 = sessions[sessions.length - 1];
@@ -144,6 +151,7 @@ async function main() {
   assert.ok(msgs.length >= 1, "got the data");
   assert.deepStrictEqual(msgs.filter(m => m.n !== 5), [], "only the new run's 5 entries were sent: " + JSON.stringify(msgs));
   assert.strictEqual(await evIn(s1, `JSON.parse(localStorage.getItem('fw-data')).items.length`), 5);
+  assert.deepStrictEqual(hits.filter(h => h.sid === s1 && h.t === "made").length, 1, "a real Wrapped from AO3 is counted as made once: " + JSON.stringify(hits));
   t = await until(/Sent to your Wrapped tab/, 5000);
   assert.ok(await has("redo"), "Start over on the Sent screen");
   // 6. the bookmark clicked again while the box says Sent: back to the start screen
@@ -205,6 +213,61 @@ async function main() {
   await send("Page.reload", {}, s1);
   await sleep(1500); await poll(s1, `document.readyState === 'complete'`, 8000, "reload");
   assert.strictEqual(await evIn(s1, `document.getElementById('wrapped').classList.contains('on')`), false, "nothing brought back");
+
+  // 12. Bringing back a saved Wrapped is not making one (12-12: 3942788 moved the counting after the font wait, so
+  //     found.js was loaded by then and every returning visitor in a new tab counted "made" again, plus s:bookmarks /
+  //     s:writer). Each check opens a fresh tab (empty sessionStorage, so found.js would send again) with fw-data saved.
+  const saveData = expr => evIn(s1, `localStorage.setItem('fw-data', JSON.stringify(${expr})); true`);
+  const tabs = [];
+  async function fresh(url) {
+    const n = sessions.length;
+    const { targetId } = await send("Target.createTarget", { url }); tabs.push(targetId);
+    for (let i = 0; i < 40 && sessions.length === n; i++) await sleep(250);
+    const sid = sessions[sessions.length - 1];
+    await poll(sid, `location.host === 'ficwrapped.yansquared.com' && document.readyState === 'complete'`, 10000, "fresh tab loaded");
+    await poll(sid, `document.getElementById('wrapped').classList.contains('on')`, 10000, "saved Wrapped restored in a fresh tab");
+    await sleep(1500); // room for any late beacon
+    return sid;
+  }
+  const sent = (sid, t) => hits.filter(h => h.sid === sid && h.t === t).length;
+  const READER = `{ user: 'saved_reader', year: thisYear, items: sampleItems(), at: new Date().toISOString() }`;
+  // a) saved Reader Wrapped
+  hits.length = 0; await saveData(READER);
+  let sx = await fresh("https://ficwrapped.yansquared.com/");
+  assert.strictEqual(sent(sx, "land"), 1, "the fresh tab's landing is counted (so hits are seen): " + JSON.stringify(hits));
+  assert.strictEqual(sent(sx, "made"), 0, "restored Reader Wrapped not counted as made: " + JSON.stringify(hits));
+  // b) saved Bookmarks Wrapped
+  hits.length = 0; await saveData(`Object.assign(${READER}, { src: 'bookmarks' })`);
+  sx = await fresh("https://ficwrapped.yansquared.com/");
+  assert.match(await evIn(sx, `document.getElementById('wTitle').textContent`), /Bookmarks Edition/);
+  assert.strictEqual(sent(sx, "made"), 0, "restored Bookmarks Wrapped not counted as made: " + JSON.stringify(hits));
+  assert.strictEqual(sent(sx, "s:bookmarks"), 0, "restored Bookmarks Wrapped not counted as s:bookmarks: " + JSON.stringify(hits));
+  // c) saved Writer's Edition; ticking a work off redraws the cards but still isn't a new Wrapped
+  hits.length = 0; await saveData(`Object.assign(sampleWriter(), { user: 'saved_writer', hidden: [], at: new Date().toISOString() })`);
+  sx = await fresh("https://ficwrapped.yansquared.com/");
+  assert.match(await evIn(sx, `document.getElementById('wTitle').textContent`), /Writer's Edition/);
+  const lede0 = await evIn(sx, `document.getElementById('wLede').textContent`);
+  await evIn(sx, `document.querySelector('#wlistBox input[type=checkbox]').click(); true`);
+  await poll(sx, `document.getElementById('wLede').textContent !== ${JSON.stringify(lede0)}`, 5000, "cards redrawn after unticking a work");
+  assert.match(await evIn(sx, `document.getElementById('wLede').textContent`), /1 work is left off/);
+  await sleep(1500);
+  assert.strictEqual(sent(sx, "made"), 0, "restored / re-ticked Writer's Edition not counted as made: " + JSON.stringify(hits));
+  assert.strictEqual(sent(sx, "s:writer"), 0, "restored / re-ticked Writer's Edition not counted as s:writer: " + JSON.stringify(hits));
+  // d) back from checkout (?license_key=) with a Wrapped saved (/api/license isn't mocked: the key check just fails)
+  hits.length = 0; await saveData(READER);
+  sx = await fresh("https://ficwrapped.yansquared.com/?unlock=1&license_key=TEST-KEY");
+  assert.strictEqual(sent(sx, "made"), 0, "Wrapped restored after checkout not counted as made: " + JSON.stringify(hits));
+  // e) in that same tab, a new Wrapped still counts: the example as s:sample, a real one as made
+  await evIn(sx, `document.getElementById('sample').click(); true`);
+  await poll(sx, `document.getElementById('wTitle').textContent.includes('example_reader')`, 8000, "example drawn");
+  await sleep(1500);
+  assert.strictEqual(sent(sx, "s:sample"), 1, "example data counted as s:sample: " + JSON.stringify(hits));
+  assert.strictEqual(sent(sx, "made"), 0, "example data not counted as made");
+  await evIn(sx, `setData({ user: 'new_reader', year: thisYear, items: sampleItems() }, 'file'); true`);
+  await poll(sx, `document.getElementById('wTitle').textContent.includes('new_reader')`, 8000, "real Wrapped drawn");
+  await sleep(1500);
+  assert.strictEqual(sent(sx, "made"), 1, "a real new Wrapped is still counted as made: " + JSON.stringify(hits));
+  for (const t of tabs) await send("Target.closeTarget", { targetId: t });
   console.log("collector e2e passed");
 }
 main().then(() => { ch.kill(); process.exit(0); }, e => { console.error(e); ch.kill(); process.exit(1); });

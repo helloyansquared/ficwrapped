@@ -537,17 +537,20 @@ function setData(payload, from) {
 const isSample = () => !!DATA && /^example_(reader|writer)$/.test(DATA.user || "");
 function counted(t) { if (!window.Found) return; if (isSample()) { if (t === "made" && Found.step) Found.step("sample", DATA.kind === "writer" ? "writer" : "reader"); return; } if (Found.event) Found.event(t); }
 // renderSeq: a newer render (or Clear & start over) makes an older one still waiting for the fonts stop there, so two
-// Wrappeds arriving close together can't draw over each other. sync: the Wrapped came from another tab (the storage
-// listener below): draw it, but don't count it again or scroll to it.
+// Wrappeds arriving close together can't draw over each other. count: false when the Wrapped isn't a new one (brought
+// back from this browser on load or after checkout, shown again from another tab, a work ticked on or off): it is drawn
+// but not counted as made / s:bookmarks / s:writer / s:sample again. Since the counting waits for the fonts, found.js is
+// loaded by then, so a returning visitor's new tab would count otherwise. scroll: false where the reader isn't waiting
+// for the cards (another tab, the works list under them).
 let renderSeq = 0;
-async function render(sync) {
+async function render({ count = true, scroll = true } = {}) {
   const seq = ++renderSeq;
   const writer = DATA.kind === "writer";
   $("wrapped").classList.toggle("writer", writer);
   const bm = !writer && DATA.src === "bookmarks";
   FWCards.mode = bm ? "bookmarks" : null; // card wording: "saved" instead of "opened", Bookmarks instead of History
   $("csv").textContent = bm ? "Bookmarks CSV" : "History CSV"; $("offline").textContent = bm ? "Offline Bookmarks page" : "Offline History page";
-  if (writer) return renderWriter(seq, sync);
+  if (writer) return renderWriter(seq, { count, scroll });
   STATS = FW.computeStats(DATA.items, DATA.year, { src: DATA.src });
   if (!STATS.works) {
     const years = Array.from(new Set(DATA.items.map(i => (i.lv || "").slice(0, 4)).filter(Boolean))).sort().reverse();
@@ -558,7 +561,7 @@ async function render(sync) {
   Object.keys(thumbsCache).forEach(k => delete thumbsCache[k]);
   await fontsLoad();
   if (seq !== renderSeq) return;
-  if (!sync) {
+  if (count) {
     counted("made");
     if (bm && window.Found && Found.step && !isSample()) Found.step("bookmarks"); // Bookmarks Wrapped use, counted apart; "made" stays comparable
   }
@@ -567,9 +570,9 @@ async function render(sync) {
   $("wLede").textContent = `${fmt(STATS.works)} ${bm ? "bookmarked " : ""}fics, ${fmt(STATS.words)} words, ${STATS.fandoms.length} fandom${STATS.fandoms.length === 1 ? "" : "s"}. Tap the right side of the card for the next one.` + (STATS.textOnly ? " Pasted text doesn't say which tags are characters, so the characters and tags cards are skipped. Use the bookmark for the full set." : "");
   topDone(); $("wrapped").classList.add("on"); showPicked();
   drawCurrent(); buildThumbs(); altText(); drawPoster();
-  if (!sync) $("wrapped").scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+  if (scroll) $("wrapped").scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
 }
-async function renderWriter(seq, sync) {
+async function renderWriter(seq, { count, scroll }) {
   STATS = FW.computeWriterStats(DATA, DATA.hidden);
   buildWorkList();
   $("wrapped").classList.toggle("empty", !STATS.works);
@@ -578,13 +581,13 @@ async function renderWriter(seq, sync) {
     const cv = $("card"); cv.getContext("2d").clearRect(0, 0, cv.width, cv.height);
     $("wLede").textContent = "Every work is unticked, so there are no cards. Tick at least one work below.";
     $("wlist").open = true; topDone(); $("wrapped").classList.add("on");
-    if (!renderWriter.scrolled && !sync) { renderWriter.scrolled = true; $("wrapped").scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); } // e.g. opened from AO3 with every work anonymous: this message is below the fold too
+    if (!renderWriter.scrolled && scroll) { renderWriter.scrolled = true; $("wrapped").scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); } // e.g. opened from AO3 with every work anonymous: this message is below the fold too
     return;
   }
   IDS = FWCards.plan(STATS); cur = 0;
   await fontsLoad();
   if (seq !== renderSeq) return;
-  if (!sync) {
+  if (count) {
     counted("made");
     if (window.Found && Found.step && !isSample()) Found.step("writer"); // counts Writer's Edition use separately; "made" stays comparable with the reader funnel
   }
@@ -596,7 +599,7 @@ async function renderWriter(seq, sync) {
   $("wLede").textContent = `${fmt(STATS.works)} work${STATS.works === 1 ? "" : "s"}, ${fmt(STATS.words)} words, ${fmt(STATS.hits)} hits. Words are what you posted${DATA.year === "all" ? "" : " in " + DATA.year}; hits, kudos and comments are all-time totals for those works.${left} Tap the right side of the card for the next one.`;
   topDone(); $("wrapped").classList.add("on"); showPicked();
   drawCurrent(); buildThumbs(); altText(); drawPoster();
-  if (!renderWriter.scrolled && !sync) { renderWriter.scrolled = true; $("wrapped").scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); }
+  if (!renderWriter.scrolled && scroll) { renderWriter.scrolled = true; $("wrapped").scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); }
 }
 function buildWorkList() {
   const hidden = new Set(DATA.hidden);
@@ -606,7 +609,7 @@ function buildWorkList() {
   $("wlistBox").querySelectorAll("input").forEach(cb => cb.onchange = () => {
     const id = Number(cb.dataset.id);
     DATA.hidden = DATA.hidden.filter(x => x !== id); if (!cb.checked) DATA.hidden.push(id);
-    keep("This Wrapped is too big for your browser to remember, so it will be gone if you reload. Save the cards or the offline page now."); render();
+    keep("This Wrapped is too big for your browser to remember, so it will be gone if you reload. Save the cards or the offline page now."); render({ count: false, scroll: false });
   });
 }
 // Card colours: "original" is free; a Pack colour shows on the cards stamped PREVIEW until the Pack is unlocked.
@@ -968,7 +971,7 @@ if (location.hash === "#from-ao3") {
   } else status("Open your Wrapped with the button in the FicWrapped box on AO3, or drop the saved data file here.", true);
 } else {
   const saved = store.get(DKEY);
-  if (validSaved(saved)) { DATA = saved; render(); }
+  if (validSaved(saved)) { DATA = saved; render({ count: false }); }
 }
 
 // ── Supporter Pack ──
@@ -1032,7 +1035,7 @@ if (qs.get("license_key")) {
   history.replaceState(null, "", location.pathname);
   $("keyMsg").dataset.from = "checkout";
   activate(key, $("keyMsg")).then(ok => { if (ok) $("keyMsg").innerHTML = `Supporter Pack unlocked. If your Wrapped is open in another tab, it has unlocked there too. Your key (also emailed to you): <code>${esc(key)}</code>`; });
-  if (!DATA) { const saved = store.get(DKEY); if (validSaved(saved)) { DATA = saved; render(); } }
+  if (!DATA) { const saved = store.get(DKEY); if (validSaved(saved)) { DATA = saved; render({ count: false }); } }
 } else if (qs.get("unlock")) history.replaceState(null, "", location.pathname);
 const savedLic = store.get(LKEY);
 if (savedLic && savedLic.key) setPro(true);
@@ -1053,10 +1056,10 @@ if (savedLic && savedLic.key) {
 window.addEventListener("storage", e => {
   let v = null; try { v = JSON.parse(e.newValue || "null"); } catch (x) {}
   if (e.key === LKEY && v && v.key) { setPro(true); $("keyMsg").textContent = "Supporter Pack unlocked. Thank you!"; $("keyMsg").className = "ok"; }
-  // Another tab made, changed or cleared the saved Wrapped: show the same here, quietly (render(true): not counted again,
-  // no scrolling). A Wrapped too big to keep exists only in its own tab, so that tab keeps showing it.
+  // Another tab made, changed or cleared the saved Wrapped: show the same here, quietly (not counted again, no
+  // scrolling). A Wrapped too big to keep exists only in its own tab, so that tab keeps showing it.
   if (e.key === DKEY && !unsaved) {
-    if (validSaved(v)) { DATA = v; render(true); }
+    if (validSaved(v)) { DATA = v; render({ count: false, scroll: false }); }
     else if (!v && DATA) forget();
   }
 });
