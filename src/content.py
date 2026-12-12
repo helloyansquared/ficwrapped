@@ -2,7 +2,7 @@
 # Facts about AO3 checked against the otwarchive source (readings controller, Pagy limit = ITEMS_PER_PAGE 25,
 # "Turn on History" preference text) on 25 November 2026.
 PUBLISHED = "2026-11-25"
-LAST_UPDATED = "2026-12-10"   # home page; each guide has its own "updated"
+LAST_UPDATED = "2026-12-12"   # home page; each guide has its own "updated"
 CHECKED = "25 November 2026"
 EMAIL = "hello@yansquared.com"
 GITHUB = "https://github.com/helloyansquared/ficwrapped"
@@ -166,7 +166,7 @@ PAGES = [
     },
     {
         "slug": "how-to-do-ao3-wrapped",
-        "updated": "2026-11-27",
+        "updated": "2026-12-12",
         "crumb": "How to do AO3 Wrapped",
         "title": "How to Do AO3 Wrapped 2026: 1-Minute Tutorial | FicWrapped",
         "h1": "How do I do AO3 Wrapped?",
@@ -191,6 +191,7 @@ PAGES = [
 <li><b>“AO3 asked for a short break”:</b> AO3 is rate-limiting. Leave the tab open; FicWrapped waits and continues.</li>
 <li><b>The new tab says the AO3 tab didn't answer:</b> go back to AO3, click <i>Save data file</i>, and drop that file on the FicWrapped page.</li>
 <li><b>Nothing happens when you click the bookmark:</b> some browser extensions block bookmarklets. Try another browser, or <a href="/#load">paste your History</a> instead.</li>
+<li><b>It stopped early, or you want to redo it:</b> click <i>Start over</i> in the box on AO3 (or click the bookmark again), then <i>Read my History</i>. To remove the saved Wrapped from FicWrapped, click <i>Clear &amp; start over</i> under its title. A one-year Wrapped stops by itself when it reaches the start of that year, so reading fewer pages than your History has is normal.</li>
 </ul>
 {FACTS}""",
         "faq": ["how", "slow", "empty", "months", "low"],
